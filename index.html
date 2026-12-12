@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyber-Physical Workspace · 2D & 3D Digital Twin</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #FAF9F5;
+      color: #191919;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      height: 52px;
+      background: #FAF9F5;
+      border-bottom: 1px solid #E5E0D8;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .title-group { display: flex; align-items: baseline; gap: 12px; }
+    .eyebrow {
+      font-family: "SF Mono", Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: #D97757;
+      font-weight: 600;
+    }
+    .title {
+      font-family: Georgia, "New York", serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #191919;
+    }
+    .switcher {
+      display: flex;
+      background: #F3F1EC;
+      border: 1px solid #E5E0D8;
+      border-radius: 6px;
+      padding: 3px;
+      gap: 4px;
+    }
+    button {
+      border: none;
+      background: transparent;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #5C5852;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button.active {
+      background: #191919;
+      color: #FAF9F5;
+    }
+    iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #FAF9F5;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-group">
+      <span class="eyebrow">HKUST IDT PORTFOLIO · DIGITAL TWIN</span>
+      <span class="title">Cyber-Physical Desk System</span>
+    </div>
+    <div class="switcher">
+      <button id="btn-3d" class="active" onclick="switchView('workspace_3d.html', 'btn-3d')">3D Spatial Twin</button>
+      <button id="btn-2d" onclick="switchView('workspace_interactive.html', 'btn-2d')">2D Topology Schematic</button>
+    </div>
+  </header>
+  <iframe id="viewer" src="workspace_3d.html"></iframe>
+
+  <script>
+    function switchView(file, activeId) {
+      document.getElementById('viewer').src = file;
+      document.querySelectorAll('.switcher button').forEach(b => b.classList.remove('active'));
+      document.getElementById(activeId).classList.add('active');
+    }
+  </script>
+</body>
+</html>
