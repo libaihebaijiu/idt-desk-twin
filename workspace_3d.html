@@ -1,0 +1,3748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyber-Physical Workspace 3D Digital Twin</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --paper: #ffffff;
+      --canvas: #f4f5f7;
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #ea580c;
+      --data: #334155;
+      --data-bright: #38bdf8;
+      --power: #b45309;
+      --power-bright: #d97706;
+      --font: Inter, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      color: inherit;
+      font: inherit;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #scene:active {
+      cursor: grabbing;
+    }
+
+    .app-header {
+      position: fixed;
+      z-index: 20;
+      top: 20px;
+      left: 24px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 12px 15px 13px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: 0 10px 28px rgba(31, 35, 40, 0.1);
+      backdrop-filter: blur(12px) saturate(1.08);
+      pointer-events: none;
+    }
+
+    .brand-rule {
+      width: 3px;
+      height: 43px;
+      background: var(--accent);
+      margin-top: 1px;
+    }
+
+    .brand-kicker {
+      margin: 0 0 4px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1.7px;
+      line-height: 1.2;
+      text-transform: uppercase;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.35px;
+      line-height: 1.15;
+    }
+
+    .brand-subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.25px;
+    }
+
+    .cable-strip {
+      position: fixed;
+      z-index: 24;
+      top: 23px;
+      left: 50%;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.96);
+      transform: translateX(-50%);
+    }
+
+    .strip-label {
+      padding: 0 7px 0 5px;
+      color: var(--muted);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .cable-pill {
+      min-width: 28px;
+      height: 26px;
+      padding: 0 7px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--paper);
+      color: var(--data);
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 24px;
+      transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+    }
+
+    .cable-pill[data-power="true"] {
+      color: var(--power);
+    }
+
+    .cable-pill:hover,
+    .cable-pill[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: #fff7ed;
+      color: var(--accent);
+    }
+
+    .mode-switch {
+      position: fixed;
+      z-index: 30;
+      top: 20px;
+      right: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 344px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--paper);
+    }
+
+    .mode-button {
+      min-height: 50px;
+      padding: 8px 12px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .mode-button:last-child {
+      border-right: 0;
+    }
+
+    .mode-button[aria-pressed="true"] {
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    .mode-name {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1px;
+      line-height: 1.25;
+    }
+
+    .mode-cn {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.35px;
+      line-height: 1.2;
+    }
+
+    .mode-button[aria-pressed="true"] .mode-cn {
+      color: #cbd5e1;
+    }
+
+    .view-meta {
+      position: fixed;
+      z-index: 18;
+      top: 81px;
+      left: 27px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: 1px;
+      pointer-events: none;
+      text-transform: uppercase;
+    }
+
+    .mode-index {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 23px;
+      height: 17px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--accent);
+      font-size: 8.5px;
+      font-weight: 750;
+      letter-spacing: 0.5px;
+    }
+
+    .view-description {
+      color: var(--muted);
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      text-transform: none;
+    }
+
+    .preset-bar {
+      position: fixed;
+      z-index: 28;
+      bottom: 24px;
+      left: 24px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.97);
+    }
+
+    .preset-label {
+      padding: 0 8px 0 6px;
+      color: var(--muted);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .preset-button {
+      height: 30px;
+      padding: 0 11px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: 0.15px;
+      transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+    }
+
+    .preset-button:hover,
+    .preset-button[aria-pressed="true"] {
+      border-color: var(--line);
+      background: #f8fafc;
+      color: var(--accent);
+    }
+
+    .render-note {
+      position: fixed;
+      z-index: 18;
+      right: 25px;
+      bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.84);
+      box-shadow: 0 8px 24px rgba(31, 35, 40, 0.09);
+      backdrop-filter: blur(12px) saturate(1.08);
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      pointer-events: none;
+      text-transform: uppercase;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #16a34a;
+    }
+
+    .detail-drawer {
+      position: fixed;
+      z-index: 40;
+      top: 88px;
+      right: 24px;
+      width: 356px;
+      max-height: calc(100vh - 152px);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.98);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 17px 18px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .drawer-kicker {
+      margin: 0 0 5px;
+      color: var(--accent);
+      font-size: 8.5px;
+      font-weight: 750;
+      letter-spacing: 1.35px;
+      text-transform: uppercase;
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.25px;
+      line-height: 1.25;
+    }
+
+    .close-button {
+      flex: 0 0 auto;
+      width: 27px;
+      height: 27px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--paper);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 24px;
+      text-align: center;
+    }
+
+    .close-button:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .drawer-body {
+      max-height: calc(100vh - 238px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+
+    .field-block {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .field-block:last-child {
+      border-bottom: 0;
+    }
+
+    .field-label {
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 8.5px;
+      font-weight: 750;
+      letter-spacing: 1.15px;
+      text-transform: uppercase;
+    }
+
+    .field-value {
+      margin: 0;
+      color: #1f2937;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02px;
+      line-height: 1.55;
+    }
+
+    .field-value.name {
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: -0.1px;
+    }
+
+    .field-value.route {
+      color: var(--data);
+      font-size: 11.5px;
+      font-weight: 650;
+      line-height: 1.5;
+    }
+
+    .cable-kind {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 9px;
+      color: var(--data);
+      font-size: 8.5px;
+      font-weight: 750;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+    }
+
+    .cable-kind.power {
+      color: var(--power);
+    }
+
+    .kind-line {
+      width: 20px;
+      height: 2px;
+      background: currentColor;
+    }
+
+    .link-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .link-button {
+      min-height: 28px;
+      padding: 5px 9px;
+      border: 1px solid #dbe2ea;
+      border-radius: 3px;
+      background: #f8fafc;
+      color: var(--data);
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 1.3;
+      text-align: left;
+    }
+
+    .link-button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .no-links {
+      color: var(--muted);
+      font-size: 11px;
+      font-style: italic;
+    }
+
+    .empty-drawer {
+      padding: 20px 18px 22px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .empty-drawer strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 13px;
+      margin-top: 13px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.25px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 15px;
+      height: 2px;
+      background: var(--data);
+    }
+
+    .legend-swatch.power {
+      background: var(--power);
+    }
+
+    .loading-panel {
+      position: fixed;
+      z-index: 100;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: var(--canvas);
+      transition: opacity 260ms ease, visibility 260ms ease;
+    }
+
+    .loading-panel[hidden] {
+      display: none;
+    }
+
+    .loading-inner {
+      width: 250px;
+    }
+
+    .loading-kicker {
+      margin: 0 0 7px;
+      color: var(--accent);
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .loading-title {
+      margin: 0 0 13px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .loading-track {
+      height: 2px;
+      overflow: hidden;
+      background: #dbe0e6;
+    }
+
+    .loading-bar {
+      width: 42%;
+      height: 100%;
+      background: var(--accent);
+      animation: loading 950ms ease-in-out infinite alternate;
+    }
+
+    @keyframes loading {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(240%); }
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 1260px) {
+      .cable-strip {
+        top: 84px;
+      }
+
+      .view-meta {
+        display: none;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .brand-subtitle,
+      .render-note,
+      .preset-label,
+      .strip-label {
+        display: none;
+      }
+
+      .brand-title {
+        font-size: 16px;
+      }
+
+      .mode-switch {
+        top: auto;
+        right: 14px;
+        bottom: 68px;
+        width: 310px;
+      }
+
+      .mode-button {
+        min-height: 45px;
+        padding: 7px 9px;
+      }
+
+      .cable-strip {
+        top: 74px;
+        left: 14px;
+        transform: none;
+      }
+
+      .detail-drawer {
+        top: 110px;
+        right: 14px;
+        width: min(356px, calc(100vw - 28px));
+        max-height: calc(100vh - 188px);
+      }
+
+      .preset-bar {
+        bottom: 14px;
+        left: 14px;
+      }
+
+      .preset-button {
+        padding: 0 8px;
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-mode="physical" data-ready="false">
+  <canvas id="scene" aria-label="Interactive three-dimensional workspace digital twin"></canvas>
+
+  <header class="app-header">
+    <div class="brand-rule"></div>
+    <div>
+      <p class="brand-kicker">HKUST IDT / Cyber-Physical Systems</p>
+      <h1 class="brand-title">Workspace Digital Twin</h1>
+      <p class="brand-subtitle">1:1 cm spatial model · 8 routed links · interactive device inspection</p>
+    </div>
+  </header>
+
+  <nav class="cable-strip" id="cable-strip" aria-label="Cable selector">
+    <span class="strip-label">Spatial links</span>
+    <button class="cable-pill" type="button" data-cable-id="1" data-power="false">#1</button>
+    <button class="cable-pill" type="button" data-cable-id="2" data-power="false">#2</button>
+    <button class="cable-pill" type="button" data-cable-id="3" data-power="false">#3</button>
+    <button class="cable-pill" type="button" data-cable-id="4" data-power="false">#4</button>
+    <button class="cable-pill" type="button" data-cable-id="5" data-power="false">#5</button>
+    <button class="cable-pill" type="button" data-cable-id="6" data-power="false">#6</button>
+    <button class="cable-pill" type="button" data-cable-id="7" data-power="true">#7</button>
+    <button class="cable-pill" type="button" data-cable-id="8" data-power="true">#8</button>
+  </nav>
+
+  <div class="mode-switch" role="group" aria-label="View mode">
+    <button class="mode-button" type="button" data-mode-target="physical" aria-pressed="true">
+      <span class="mode-name">Physical 3D View</span>
+      <span class="mode-cn">物理实体视图</span>
+    </button>
+    <button class="mode-button" type="button" data-mode-target="signal" aria-pressed="false">
+      <span class="mode-name">Virtual X-Ray &amp; Signal</span>
+      <span class="mode-cn">透视虚拟链路视图</span>
+    </button>
+  </div>
+
+  <div class="view-meta" aria-live="polite">
+    <span class="mode-index" id="mode-index">A</span>
+    <span id="mode-heading">Physical CAD</span>
+    <span class="view-description" id="mode-description">Solid furniture and hardware</span>
+  </div>
+
+  <nav class="preset-bar" aria-label="Camera presets">
+    <span class="preset-label">Camera</span>
+    <button class="preset-button" type="button" data-preset="isometric" aria-pressed="true">Isometric</button>
+    <button class="preset-button" type="button" data-preset="top" aria-pressed="false">Top</button>
+    <button class="preset-button" type="button" data-preset="front" aria-pressed="false">Front</button>
+    <button class="preset-button" type="button" data-preset="under" aria-pressed="false">Under-Desk</button>
+  </nav>
+
+  <div class="render-note">
+    <span class="status-dot" id="status-dot"></span>
+    <span id="render-note">WebGL / CAD edges / Raycaster ready</span>
+  </div>
+
+  <aside class="detail-drawer" id="detail-drawer" aria-live="polite" hidden>
+    <div class="drawer-head">
+      <div>
+        <p class="drawer-kicker" id="drawer-kicker">Selection</p>
+        <h2 class="drawer-title" id="drawer-title">Workspace detail</h2>
+      </div>
+      <button class="close-button" id="clear-selection" type="button" aria-label="Close detail drawer">×</button>
+    </div>
+    <div class="drawer-body">
+      <section class="empty-drawer" id="empty-panel">
+        <strong id="empty-heading">Select a physical device</strong>
+        <span id="empty-copy">Hover the 3D model, then click a device to inspect its spatial zone and links.</span>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-swatch"></span>Data / video</span>
+          <span class="legend-item"><span class="legend-swatch power"></span>Power</span>
+        </div>
+      </section>
+
+      <section id="device-panel" hidden>
+        <div class="field-block">
+          <p class="field-label">Device Name</p>
+          <p class="field-value name" id="device-name"></p>
+        </div>
+        <div class="field-block">
+          <p class="field-label">Spatial Zone &amp; Elevation</p>
+          <p class="field-value" id="device-zone"></p>
+        </div>
+        <div class="field-block">
+          <p class="field-label">Hardware Role</p>
+          <p class="field-value" id="device-role"></p>
+        </div>
+        <div class="field-block">
+          <p class="field-label">Connected Links</p>
+          <div class="link-list" id="device-links"></div>
+        </div>
+      </section>
+
+      <section id="cable-panel" hidden>
+        <div class="field-block">
+          <div class="cable-kind" id="cable-kind"><span class="kind-line"></span><span id="cable-kind-text">Data / video</span></div>
+          <p class="field-label">Protocol</p>
+          <p class="field-value name" id="cable-protocol"></p>
+        </div>
+        <div class="field-block">
+          <p class="field-label">Spec</p>
+          <p class="field-value" id="cable-spec"></p>
+        </div>
+        <div class="field-block">
+          <p class="field-label">Source → Target</p>
+          <p class="field-value route" id="cable-route"></p>
+        </div>
+        <div class="field-block">
+          <p class="field-label">Data &amp; Role</p>
+          <p class="field-value" id="cable-role"></p>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <div class="loading-panel" id="loading-panel">
+    <div class="loading-inner">
+      <p class="loading-kicker">Scene initialization</p>
+      <p class="loading-title">Building the workstation model</p>
+      <div class="loading-track"><div class="loading-bar"></div></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+    const canvas = document.getElementById("scene");
+    const loadingPanel = document.getElementById("loading-panel");
+    const detailDrawer = document.getElementById("detail-drawer");
+    const emptyPanel = document.getElementById("empty-panel");
+    const devicePanel = document.getElementById("device-panel");
+    const cablePanel = document.getElementById("cable-panel");
+    const clearSelectionButton = document.getElementById("clear-selection");
+    const drawerTitle = document.getElementById("drawer-title");
+    const drawerKicker = document.getElementById("drawer-kicker");
+    const deviceName = document.getElementById("device-name");
+    const deviceZone = document.getElementById("device-zone");
+    const deviceRole = document.getElementById("device-role");
+    const deviceLinks = document.getElementById("device-links");
+    const cableProtocol = document.getElementById("cable-protocol");
+    const cableSpec = document.getElementById("cable-spec");
+    const cableRoute = document.getElementById("cable-route");
+    const cableRole = document.getElementById("cable-role");
+    const cableKind = document.getElementById("cable-kind");
+    const cableKindText = document.getElementById("cable-kind-text");
+    const modeIndex = document.getElementById("mode-index");
+    const modeHeading = document.getElementById("mode-heading");
+    const modeDescription = document.getElementById("mode-description");
+    const renderNote = document.getElementById("render-note");
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#6f706b");
+    scene.fog = new THREE.Fog(0x77756d, 520, 980);
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 1, 1400);
+    camera.position.set(216, 186, 260);
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: false,
+        powerPreference: "high-performance"
+      });
+    } catch (error) {
+      document.body.dataset.ready = "error";
+      loadingPanel.innerHTML = "<div class='loading-inner'><p class='loading-kicker'>WebGL unavailable</p><p class='loading-title'>Unable to initialize the 3D renderer.</p></div>";
+      throw error;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.96;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(12, 66, -5);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.075;
+    controls.screenSpacePanning = true;
+    controls.minDistance = 55;
+    controls.maxDistance = 420;
+    controls.maxPolarAngle = Math.PI * 0.72;
+    controls.zoomSpeed = 0.85;
+    controls.panSpeed = 0.82;
+    controls.rotateSpeed = 0.62;
+    controls.update();
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.36;
+
+    const ambient = new THREE.AmbientLight(0xdce4ec, 0.16);
+    const hemisphere = new THREE.HemisphereLight(0xc6d4df, 0x3a231c, 0.36);
+    const keyLight = new THREE.DirectionalLight(0xf0f4fa, 1.85);
+    keyLight.position.set(-195, 195, 145);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -180;
+    keyLight.shadow.camera.right = 180;
+    keyLight.shadow.camera.top = 180;
+    keyLight.shadow.camera.bottom = -140;
+    keyLight.shadow.camera.near = 25;
+    keyLight.shadow.camera.far = 760;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.normalBias = 0.16;
+
+    const fillLight = new THREE.DirectionalLight(0xffdfbd, 0.42);
+    fillLight.position.set(190, 125, 80);
+    const rimLight = new THREE.DirectionalLight(0xb9d9e7, 0.24);
+    rimLight.position.set(-95, 78, -230);
+
+    const tiffanyLight = new THREE.PointLight(0xffb462, 65, 220, 2);
+    tiffanyLight.position.set(72, 108, -20);
+    const screenLampLight = new THREE.SpotLight(0x56d8ee, 42, 240, Math.PI / 2.8, 0.92, 1.5);
+    screenLampLight.position.set(1, 128, -34);
+    screenLampLight.target.position.set(1, 104, -64);
+    scene.add(ambient, hemisphere, keyLight, fillLight, rimLight, tiffanyLight, screenLampLight, screenLampLight.target);
+
+    const world = new THREE.Group();
+    world.name = "workspace-root";
+    scene.add(world);
+
+    function makeWoodFloorTexture(baseA, baseB, plankWidth = 54, plankHeight = 232, height = 1024, width = 1024) {
+      const floorCanvas = document.createElement("canvas");
+      floorCanvas.width = width;
+      floorCanvas.height = height;
+      const context = floorCanvas.getContext("2d");
+      context.fillStyle = baseA;
+      context.fillRect(0, 0, width, height);
+      const palette = ["#4e2320", "#5b2924", "#663029", "#572620", "#612d27", "#4a211f"];
+      const rowCount = Math.ceil(height / plankHeight);
+      for (let row = -1; row <= rowCount; row += 1) {
+        const y = row * plankHeight;
+        let x = row % 2 ? -plankWidth * 0.55 : -plankWidth * 0.1;
+        let board = 0;
+        while (x < width) {
+          const boardWidth = plankWidth * (0.82 + ((row * 17 + board * 13) % 9) / 26);
+          context.fillStyle = palette[Math.abs(row * 3 + board) % palette.length];
+          context.fillRect(x, y, boardWidth - 1.4, plankHeight - 1.2);
+          const wash = context.createLinearGradient(x, y, x + boardWidth, y + plankHeight);
+          wash.addColorStop(0, "rgba(255,196,154,0.07)");
+          wash.addColorStop(0.48, "rgba(255,255,255,0.018)");
+          wash.addColorStop(1, "rgba(29,9,8,0.13)");
+          context.fillStyle = wash;
+          context.fillRect(x, y, boardWidth - 1.4, plankHeight - 1.2);
+          context.strokeStyle = "rgba(31,12,10,0.56)";
+          context.lineWidth = 1.2;
+          context.strokeRect(x + 0.5, y + 0.5, boardWidth - 1.9, plankHeight - 1.7);
+          context.strokeStyle = "rgba(255,214,177,0.08)";
+          context.lineWidth = 0.7;
+          context.strokeRect(x + 1.6, y + 1.6, boardWidth - 4.2, plankHeight - 4.1);
+          for (let grain = 0; grain < 22; grain += 1) {
+            const gy = y + 6 + ((grain * 37 + row * 19 + board * 11) % Math.max(8, plankHeight - 12));
+            const dark = grain % 5 === 0;
+            context.strokeStyle = dark ? "rgba(28,11,9,0.24)" : "rgba(104,54,40,0.16)";
+            context.lineWidth = dark ? 1.4 : 0.7;
+            context.beginPath();
+            context.moveTo(x + 5, gy);
+            context.bezierCurveTo(x + boardWidth * 0.28, gy - 2.2, x + boardWidth * 0.65, gy + 3, x + boardWidth - 6, gy - 1);
+            context.stroke();
+          }
+          x += boardWidth;
+          board += 1;
+        }
+        for (let knot = 0; knot < 2; knot += 1) {
+          const kx = (row * 211 + knot * 379) % width;
+          const ky = y + 23 + ((row * 41 + knot * 67) % Math.max(10, plankHeight - 46));
+          context.strokeStyle = "rgba(38,14,12,0.2)";
+          context.lineWidth = 1;
+          context.beginPath();
+          context.ellipse(kx, ky, 14 + knot * 5, 4 + knot * 2, -0.08, 0, Math.PI * 2);
+          context.stroke();
+        }
+      }
+      const texture = new THREE.CanvasTexture(floorCanvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(2.5, 2.8);
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return texture;
+    }
+
+    const floorTexture = makeWoodFloorTexture("#4e2320", "#663029");
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(780, 780),
+      new THREE.MeshPhysicalMaterial({
+        map: floorTexture,
+        color: 0xffffff,
+        roughness: 0.36,
+        metalness: 0.03,
+        clearcoat: 0.42,
+        clearcoatRoughness: 0.28
+      })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.12;
+    ground.receiveShadow = true;
+    world.add(ground);
+
+    function makeDamaskWallTexture() {
+      const wallCanvas = document.createElement("canvas");
+      wallCanvas.width = 1024;
+      wallCanvas.height = 1024;
+      const context = wallCanvas.getContext("2d");
+      context.fillStyle = "#9a9484";
+      context.fillRect(0, 0, 1024, 1024);
+      for (let index = 0; index < 18000; index += 1) {
+        const value = 40 + (index * 37) % 85;
+        context.fillStyle = `rgba(${value},${value - 4},${value - 10},${0.012 + (index % 7) * 0.003})`;
+        context.fillRect((index * 73) % 1024, (index * 151) % 1024, 1.2, 1.2);
+      }
+      const step = 176;
+      for (let cy = 44; cy < 1024 + step; cy += step) {
+        for (let cx = 44; cx < 1024 + step; cx += step) {
+          context.save();
+          context.translate(cx, cy);
+          context.rotate(Math.PI / 4);
+          context.strokeStyle = "rgba(72,66,56,0.07)";
+          context.lineWidth = 7;
+          context.strokeRect(-48, -48, 96, 96);
+          context.strokeStyle = "rgba(222,208,176,0.23)";
+          context.lineWidth = 2.1;
+          context.strokeRect(-46, -46, 92, 92);
+          context.beginPath();
+          context.moveTo(0, -39);
+          context.bezierCurveTo(20, -28, 32, -7, 0, 0);
+          context.bezierCurveTo(-32, -7, -20, -28, 0, -39);
+          context.moveTo(0, 0);
+          context.bezierCurveTo(27, 10, 33, 33, 0, 39);
+          context.bezierCurveTo(-33, 33, -27, 10, 0, 0);
+          context.stroke();
+          context.strokeStyle = "rgba(72,66,56,0.06)";
+          context.lineWidth = 5;
+          context.beginPath();
+          context.moveTo(0, -33);
+          context.bezierCurveTo(13, -19, 13, -7, 0, 0);
+          context.bezierCurveTo(-13, -7, -13, -19, 0, -33);
+          context.moveTo(0, 0);
+          context.bezierCurveTo(17, 15, 12, 28, 0, 34);
+          context.bezierCurveTo(-12, 28, -17, 15, 0, 0);
+          context.stroke();
+          context.fillStyle = "rgba(222,208,176,0.16)";
+          context.beginPath();
+          context.moveTo(0, -10);
+          context.lineTo(5.5, 0);
+          context.lineTo(0, 10);
+          context.lineTo(-5.5, 0);
+          context.closePath();
+          context.fill();
+          context.restore();
+        }
+      }
+      const texture = new THREE.CanvasTexture(wallCanvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(4.5, 3.0);
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return texture;
+    }
+
+    const damaskTexture = makeDamaskWallTexture();
+    const backWall = new THREE.Mesh(
+      new THREE.PlaneGeometry(760, 330),
+      new THREE.MeshStandardMaterial({
+        map: damaskTexture,
+        bumpMap: damaskTexture,
+        bumpScale: 0.25,
+        roughness: 0.92,
+        metalness: 0.02
+      })
+    );
+    backWall.position.set(0, 155, -72);
+    backWall.receiveShadow = true;
+    world.add(backWall);
+
+    const glowCanvas = document.createElement("canvas");
+    glowCanvas.width = 512;
+    glowCanvas.height = 512;
+    const glowContext = glowCanvas.getContext("2d");
+    const glowGradient = glowContext.createRadialGradient(256, 256, 0, 256, 256, 240);
+    glowGradient.addColorStop(0, "rgba(74, 212, 232, 0.36)");
+    glowGradient.addColorStop(0.35, "rgba(56, 185, 215, 0.15)");
+    glowGradient.addColorStop(0.65, "rgba(56, 185, 215, 0.03)");
+    glowGradient.addColorStop(0.86, "rgba(56, 185, 215, 0.0)");
+    glowGradient.addColorStop(1, "rgba(56, 185, 215, 0.0)");
+    glowContext.fillStyle = glowGradient;
+    glowContext.fillRect(0, 0, 512, 512);
+    const glowTexture = new THREE.CanvasTexture(glowCanvas);
+    glowTexture.colorSpace = THREE.SRGBColorSpace;
+    const glowPlaneMaterial = new THREE.MeshBasicMaterial({
+      map: glowTexture,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: true,
+      blending: THREE.NormalBlending
+    });
+    const wallGlow = new THREE.Mesh(new THREE.PlaneGeometry(250, 165), glowPlaneMaterial);
+    wallGlow.name = "wall-glow";
+    wallGlow.position.set(1, 132, -71.3);
+    world.add(wallGlow);
+
+    function makeCurtainTexture() {
+      const curtainCanvas = document.createElement("canvas");
+      curtainCanvas.width = 1024;
+      curtainCanvas.height = 512;
+      const context = curtainCanvas.getContext("2d");
+      const cloth = context.createLinearGradient(0, 0, 1024, 0);
+      cloth.addColorStop(0, "#b9b4a8");
+      cloth.addColorStop(0.38, "#e3ded1");
+      cloth.addColorStop(0.7, "#d7d1c3");
+      cloth.addColorStop(1, "#ada99d");
+      context.fillStyle = cloth;
+      context.fillRect(0, 0, 1024, 512);
+      for (let x = 0; x < 1024; x += 34) {
+        context.fillStyle = x % 68 === 0 ? "rgba(83,77,65,0.055)" : "rgba(255,255,255,0.11)";
+        context.fillRect(x, 0, 15, 512);
+      }
+      context.strokeStyle = "rgba(159,145,116,0.52)";
+      context.lineWidth = 3;
+      for (let y = 18; y < 512; y += 48) {
+        context.beginPath();
+        context.moveTo(876, y);
+        context.bezierCurveTo(918, y - 15, 972, y + 18, 1014, y);
+        context.stroke();
+      }
+      for (let y = 22; y < 512; y += 44) {
+        context.fillStyle = "rgba(232,222,201,0.55)";
+        context.beginPath();
+        context.ellipse(938, y, 18, 8, 0, 0, Math.PI * 2);
+        context.fill();
+      }
+      return finalizeCanvasTexture(curtainCanvas, [1.2, 1.2]);
+    }
+
+    const curtainGeometry = new THREE.PlaneGeometry(130, 240, 64, 4);
+    const curtainPositions = curtainGeometry.attributes.position;
+    for (let index = 0; index < curtainPositions.count; index += 1) {
+      const x = curtainPositions.getX(index);
+      const y = curtainPositions.getY(index);
+      const wave = Math.sin((x + 65) * 0.095) * 5.4 + Math.sin((x + 65) * 0.042) * 2.4;
+      curtainPositions.setZ(index, wave);
+      curtainPositions.setY(index, y - Math.abs(x) * 0.018);
+    }
+    curtainGeometry.computeVertexNormals();
+    const curtainMaterial = new THREE.MeshStandardMaterial({
+      map: makeCurtainTexture(),
+      color: 0xf0ece2,
+      roughness: 0.94,
+      metalness: 0.01,
+      side: THREE.DoubleSide
+    });
+    const curtain = new THREE.Mesh(curtainGeometry, curtainMaterial);
+    curtain.name = "pleated-embroidered-curtain";
+    curtain.position.set(-132, 124, -8);
+    curtain.rotation.y = Math.PI / 2 + 0.045;
+    world.add(curtain);
+
+    const physicalMaterials = [];
+    const physicalMeshes = [];
+    const physicalEdges = [];
+    const devicePickMeshes = [];
+    const cableHitMeshes = [];
+    const cableMeshes = [];
+    const particleMeshes = [];
+    const cables = [];
+    const contactShadows = [];
+    const deviceRoots = new Map();
+    const deviceFocus = new Map();
+    let curvedMonitorSegments = 0;
+
+    function finalizeCanvasTexture(canvas, repeat = null, anisotropy = true) {
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      if (repeat) {
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(repeat[0], repeat[1]);
+      }
+      if (anisotropy) texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return texture;
+    }
+
+    function makeWoodTexture(base, grain, width = 512, height = 512) {
+      const woodCanvas = document.createElement("canvas");
+      woodCanvas.width = width;
+      woodCanvas.height = height;
+      const context = woodCanvas.getContext("2d");
+      context.fillStyle = base;
+      context.fillRect(0, 0, width, height);
+      for (let strip = 0; strip < 38; strip += 1) {
+        const y = (strip * 53 + 11) % height;
+        context.strokeStyle = `rgba(${grain[0]},${grain[1]},${grain[2]},0.28)`;
+        context.lineWidth = 1 + (strip % 3);
+        context.beginPath();
+        context.moveTo(0, y);
+        for (let x = 0; x <= width; x += 64) {
+          context.lineTo(x, y + Math.sin((x + strip * 41) * 0.035) * 3.2);
+        }
+        context.stroke();
+      }
+      for (let knot = 0; knot < 7; knot += 1) {
+        const kx = (knot * 173 + 59) % width;
+        const ky = (knot * 89 + 131) % height;
+        context.fillStyle = "rgba(35,22,18,0.32)";
+        context.beginPath();
+        context.ellipse(kx, ky, 5 + (knot % 3) * 2, 8 + (knot % 2) * 4, 0.3, 0, Math.PI * 2);
+        context.fill();
+      }
+      return finalizeCanvasTexture(woodCanvas);
+    }
+
+    function makeBrushedTexture(base, lineColor, width = 256, height = 256) {
+      const brushedCanvas = document.createElement("canvas");
+      brushedCanvas.width = width;
+      brushedCanvas.height = height;
+      const context = brushedCanvas.getContext("2d");
+      context.fillStyle = base;
+      context.fillRect(0, 0, width, height);
+      for (let y = 0; y < height; y += 2) {
+        const alpha = 0.05 + ((y * 37) % 13) / 100;
+        context.fillStyle = `rgba(${lineColor[0]},${lineColor[1]},${lineColor[2]},${alpha.toFixed(3)})`;
+        context.fillRect(0, y, width, 1);
+      }
+      return finalizeCanvasTexture(brushedCanvas, [2, 1]);
+    }
+
+    function makeDragonPadTexture() {
+      const padCanvas = document.createElement("canvas");
+      padCanvas.width = 1024;
+      padCanvas.height = 512;
+      const context = padCanvas.getContext("2d");
+      context.fillStyle = "#211715";
+      context.fillRect(0, 0, 1024, 512);
+      for (let index = 0; index < 15000; index += 1) {
+        context.fillStyle = `rgba(${50 + index % 24},${34 + index % 17},${28 + index % 12},0.08)`;
+        context.fillRect((index * 67) % 1024, (index * 113) % 512, 1, 1);
+      }
+      const vignette = context.createRadialGradient(512, 252, 30, 512, 252, 570);
+      vignette.addColorStop(0, "rgba(94,48,37,0.42)");
+      vignette.addColorStop(0.72, "rgba(47,27,24,0.1)");
+      vignette.addColorStop(1, "rgba(11,9,9,0.62)");
+      context.fillStyle = vignette;
+      context.fillRect(0, 0, 1024, 512);
+      context.strokeStyle = "rgba(206,169,104,0.28)";
+      context.lineWidth = 3;
+      context.strokeRect(14, 14, 996, 484);
+
+      const drawDragon = (flip) => {
+        context.save();
+        if (flip) {
+          context.translate(1024, 0);
+          context.scale(-1, 1);
+        }
+        const spine = [
+          [38, 378], [112, 322], [190, 352], [272, 291], [358, 334], [438, 270],
+          [505, 309], [568, 243], [619, 267], [650, 205], [690, 222]
+        ];
+        context.strokeStyle = "rgba(73,45,25,0.9)";
+        context.lineWidth = 30;
+        context.lineCap = "round";
+        context.beginPath();
+        context.moveTo(spine[0][0], spine[0][1]);
+        for (let index = 1; index < spine.length - 1; index += 1) {
+          const next = spine[index + 1];
+          context.quadraticCurveTo(spine[index][0], spine[index][1], (spine[index][0] + next[0]) / 2, (spine[index][1] + next[1]) / 2);
+        }
+        context.stroke();
+        context.strokeStyle = "#b48a45";
+        context.lineWidth = 18;
+        context.stroke();
+        context.strokeStyle = "rgba(251,218,136,0.92)";
+        context.lineWidth = 4;
+        context.stroke();
+        for (let index = 2; index < spine.length; index += 1) {
+          const [x, y] = spine[index];
+          context.strokeStyle = "rgba(239,201,119,0.78)";
+          context.lineWidth = 2.5;
+          context.beginPath();
+          context.moveTo(x, y);
+          context.lineTo(x + 16, y - 23);
+          context.stroke();
+          for (let scale = 0; scale < 5; scale += 1) {
+            context.fillStyle = scale % 2 ? "rgba(245,211,132,0.72)" : "rgba(171,124,54,0.7)";
+            context.beginPath();
+            context.arc(x - scale * 8, y + 7 + (scale % 2) * 5, 3.3, 0, Math.PI * 2);
+            context.fill();
+          }
+        }
+        context.strokeStyle = "rgba(241,205,126,0.72)";
+        context.lineWidth = 3;
+        for (const whisker of [-1, 1]) {
+          context.beginPath();
+          context.moveTo(690, 222);
+          context.quadraticCurveTo(738, 178 + whisker * 18, 785, 192 + whisker * 32);
+          context.moveTo(690, 222);
+          context.quadraticCurveTo(724, 238 + whisker * 15, 768, 256 + whisker * 21);
+          context.stroke();
+        }
+        context.fillStyle = "#d9b46d";
+        context.beginPath();
+        context.arc(695, 213, 11, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#1b1310";
+        context.beginPath();
+        context.arc(698, 213, 3.6, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+      };
+      drawDragon(false);
+      drawDragon(true);
+
+      for (let cloud = 0; cloud < 18; cloud += 1) {
+        const x = 42 + (cloud * 137) % 940;
+        const y = 52 + (cloud * 79) % 408;
+        context.strokeStyle = "rgba(192,156,91,0.19)";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(x, y, 12 + cloud % 4, 0.2, Math.PI * 1.7);
+        context.arc(x + 13, y - 5, 8 + cloud % 3, Math.PI, Math.PI * 2.2);
+        context.stroke();
+      }
+      context.fillStyle = "rgba(226,195,125,0.94)";
+      context.font = "700 35px Arial, sans-serif";
+      context.textAlign = "right";
+      context.letterSpacing = "5px";
+      context.fillText("ALIENWARE", 982, 474);
+      return finalizeCanvasTexture(padCanvas);
+    }
+
+    function makeRadialPadTexture() {
+      const radialCanvas = document.createElement("canvas");
+      radialCanvas.width = 512;
+      radialCanvas.height = 512;
+      const context = radialCanvas.getContext("2d");
+      context.fillStyle = "#b8af9f";
+      context.fillRect(0, 0, 512, 512);
+      const centerX = 256;
+      const centerY = 238;
+      for (let index = 0; index < 12000; index += 1) {
+        context.fillStyle = `rgba(35,36,33,${0.015 + (index % 5) * 0.008})`;
+        context.fillRect((index * 73) % 512, (index * 109) % 512, 1, 1);
+      }
+      for (let ray = 0; ray < 58; ray += 1) {
+        const angle = (ray / 58) * Math.PI * 2;
+        const length = 104 + ((ray * 53) % 178);
+        const tone = ray % 3 === 0 ? "33,35,32" : ray % 3 === 1 ? "212,205,190" : "118,112,101";
+        context.strokeStyle = `rgba(${tone},${(0.52 + (ray % 4) * 0.09).toFixed(2)})`;
+        context.lineWidth = 5 + (ray % 5) * 2;
+        context.beginPath();
+        context.moveTo(centerX + Math.cos(angle) * 22, centerY + Math.sin(angle) * 22);
+        context.lineTo(centerX + Math.cos(angle) * (22 + length), centerY + Math.sin(angle) * (22 + length));
+        context.stroke();
+      }
+      context.strokeStyle = "rgba(244,239,224,0.48)";
+      context.lineWidth = 2;
+      context.strokeRect(5, 5, 502, 502);
+      return finalizeCanvasTexture(radialCanvas);
+    }
+
+    function makeCodeScreenTexture(width = 2048, height = 768) {
+      const codeCanvas = document.createElement("canvas");
+      codeCanvas.width = width;
+      codeCanvas.height = height;
+      const context = codeCanvas.getContext("2d");
+      const gradient = context.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, "#1d2027");
+      gradient.addColorStop(1, "#14171d");
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, width, height);
+      context.fillStyle = "#171a20";
+      context.fillRect(0, 0, width, 42);
+      context.fillStyle = "#ff5f57";
+      context.beginPath();
+      context.arc(24, 21, 7, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#febc2e";
+      context.beginPath();
+      context.arc(45, 21, 7, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#28c840";
+      context.beginPath();
+      context.arc(66, 21, 7, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#c7ccd4";
+      context.font = "600 15px Helvetica Neue, Arial, sans-serif";
+      context.textAlign = "center";
+      context.fillText("Orca · workspace_3d.html", width / 2, 27);
+      context.textAlign = "left";
+      context.fillStyle = "#11141a";
+      context.fillRect(0, 42, 430, height - 84);
+      context.fillStyle = "#1d2128";
+      context.fillRect(430, 42, 1188, height - 84);
+      context.fillStyle = "#15181e";
+      context.fillRect(1618, 42, 430, height - 84);
+      context.fillStyle = "#101319";
+      context.fillRect(0, height - 42, width, 42);
+      context.fillStyle = "#24c6d8";
+      context.fillRect(0, height - 42, 208, 42);
+      context.fillStyle = "#071116";
+      context.font = "700 16px Helvetica Neue, Arial, sans-serif";
+      context.fillText("ORCA  WORKSPACE", 22, height - 16);
+      context.fillStyle = "#8b92a0";
+      context.font = "600 15px Helvetica Neue, Arial, sans-serif";
+      context.fillText("main  ·  branch 2  ·  physical  ·  ready", 232, height - 16);
+      context.textAlign = "right";
+      context.fillText("UTF-8   LF   TypeScript  ·  3200 × 1800", width - 25, height - 16);
+      context.textAlign = "left";
+
+      context.fillStyle = "#252a32";
+      context.fillRect(0, 42, 430, 72);
+      context.fillStyle = "#f0f3f6";
+      context.font = "700 28px Helvetica Neue, Arial, sans-serif";
+      context.fillText("Workspace agent", 28, 89);
+      context.fillStyle = "#6ee7ec";
+      context.font = "600 15px Menlo, monospace";
+      context.fillText("ONLINE · 8 spatial links", 28, 128);
+      context.fillStyle = "#161a20";
+      context.fillRect(18, 154, 394, 92);
+      context.fillStyle = "#b8c0cc";
+      context.font = "500 17px Helvetica Neue, Arial, sans-serif";
+      context.fillText("Inspect the pedestal desk, ultrawide", 34, 185);
+      context.fillText("display and mixed-light environment.", 34, 211);
+      context.fillStyle = "#2b313b";
+      context.font = "700 15px Helvetica Neue, Arial, sans-serif";
+      context.fillText("FILES", 30, 284);
+      const files = ["01  workspace_3d.html", "02  scene-graph.md", "03  cable-routes.json", "04  acceptance.md", "05  visual-reference.jpg"];
+      files.forEach((file, index) => {
+        context.fillStyle = index === 0 ? "#28333b" : "#171b21";
+        context.fillRect(18, 302 + index * 46, 394, 34);
+        context.fillStyle = index === 0 ? "#72e6ef" : "#8993a1";
+        context.font = "600 16px Menlo, monospace";
+        context.fillText(file, 32, 325 + index * 46);
+      });
+      context.fillStyle = "#8993a1";
+      context.font = "700 14px Helvetica Neue, Arial, sans-serif";
+      context.fillText("OUTLINE", 30, 574);
+      const outline = ["Desk datum", "Mixed lighting", "Q8 display", "Hosts & topology", "Geometry QA"];
+      outline.forEach((item, index) => {
+        context.fillStyle = index === 1 ? "#e8edf3" : "#77808d";
+        context.font = "500 16px Helvetica Neue, Arial, sans-serif";
+        context.fillText(item, 30, 610 + index * 26);
+      });
+
+      context.fillStyle = "#242a32";
+      context.fillRect(448, 62, 658, 650);
+      context.fillStyle = "#c9d1db";
+      context.font = "700 18px Helvetica Neue, Arial, sans-serif";
+      context.fillText("scene.ts", 472, 94);
+      context.fillStyle = "#3d454f";
+      context.fillRect(448, 110, 658, 1);
+      const lines = [
+        ["01", "import", " * as THREE from \"three\";", "#7f9fc9"],
+        ["02", "const", " scene = new THREE.Scene();", "#e5e9ef"],
+        ["03", "const", " camera = new PerspectiveCamera(38);", "#e5e9ef"],
+        ["04", "", "renderer.toneMappingExposure = 0.96;", "#c4ccd7"],
+        ["05", "", "renderer.shadowMap.enabled = true;", "#c4ccd7"],
+        ["06", "", "scene.environmentIntensity = 0.36;", "#c4ccd7"],
+        ["07", "", "", "#c4ccd7"],
+        ["08", "//", " Q8: 90 × 30.4 cm · 1500R · UV mapped", "#5f7a81"],
+        ["09", "const", " monitor = buildUltrawide(Q8_SPECS);", "#e5e9ef"],
+        ["10", "const", " yoga = buildYoga({ openAngle: 105 });", "#e5e9ef"],
+        ["11", "const", " arm = buildBrateckClamp(stand);", "#e5e9ef"],
+        ["12", "", "room.add(monitor, yoga, arm, tiffany);", "#c4ccd7"],
+        ["13", "", "", "#c4ccd7"],
+        ["14", "for", " (const link of cableData) route(link);", "#e5e9ef"],
+        ["15", "", "verifyGeometry({ contacts: \"allowed\" });", "#c4ccd7"],
+        ["16", "", "renderer.render(scene, camera);", "#72e6ef"]
+      ];
+      lines.forEach((line, index) => {
+        const y = 150 + index * 32;
+        context.fillStyle = "#566170";
+        context.font = "500 16px Menlo, monospace";
+        context.fillText(line[0], 472, y);
+        context.fillStyle = line[3];
+        context.fillText(line[1], 520, y);
+        if (line[1]) context.fillText(line[2], 520 + context.measureText(`${line[1]} `).width, y);
+        else context.fillText(line[2], 520, y);
+      });
+      context.fillStyle = "#171b21";
+      context.fillRect(448, 676, 658, 36);
+      context.fillStyle = "#7fe7ee";
+      context.font = "600 15px Menlo, monospace";
+      context.fillText("● TypeScript  ✓ 0 errors   ⚠ 0 warnings   Ln 15, Col 31", 468, 700);
+
+      context.fillStyle = "#262c34";
+      context.fillRect(1122, 62, 470, 272);
+      context.fillStyle = "#dbe2ea";
+      context.font = "700 17px Helvetica Neue, Arial, sans-serif";
+      context.fillText("Spatial inspector", 1146, 94);
+      for (let index = 0; index < 4; index += 1) {
+        context.fillStyle = "#171b21";
+        context.fillRect(1140, 114 + index * 49, 434, 38);
+        context.fillStyle = index === 0 ? "#64dfe8" : "#7e8997";
+        context.font = "600 15px Menlo, monospace";
+        context.fillText(["monitor  z=-28.0", "riser    y=85.0", "hosts    2 active", "links    8/8 live"][index], 1154, 139 + index * 49);
+      }
+      context.fillStyle = "#33949c";
+      context.fillRect(1140, 312, 434, 2);
+      context.fillStyle = "#9ba5b2";
+      context.font = "500 16px Helvetica Neue, Arial, sans-serif";
+      context.fillText("No intersections detected", 1146, 318);
+
+      context.fillStyle = "#262c34";
+      context.fillRect(1640, 62, 380, 314);
+      context.fillStyle = "#dbe2ea";
+      context.font = "700 17px Helvetica Neue, Arial, sans-serif";
+      context.fillText("Agent conversation", 1664, 94);
+      const messages = ["The Q8 texture is now UV mapped.", "Desk drawers are physically hinged.", "Arm hierarchy is closed and clamped.", "Mode A routes read as braided cable."];
+      messages.forEach((message, index) => {
+        context.fillStyle = index % 2 ? "#1b2027" : "#303842";
+        context.fillRect(1658, 116 + index * 60, 344, 44);
+        context.fillStyle = index % 2 ? "#a4aebc" : "#e4e9ef";
+        context.font = "500 15px Helvetica Neue, Arial, sans-serif";
+        context.fillText(message, 1672, 143 + index * 60);
+      });
+      context.fillStyle = "#262c34";
+      context.fillRect(1640, 396, 380, 316);
+      context.fillStyle = "#dbe2ea";
+      context.font = "700 17px Helvetica Neue, Arial, sans-serif";
+      context.fillText("GPU / WebGL", 1664, 428);
+      context.fillStyle = "#171b21";
+      context.fillRect(1658, 448, 344, 214);
+      const stats = ["draw calls       1,842", "triangles       418k", "shadow map      2048²", "frame            16.7 ms", "status           ready"];
+      stats.forEach((stat, index) => {
+        context.fillStyle = index === 4 ? "#6fe7e8" : "#8e98a6";
+        context.font = "600 15px Menlo, monospace";
+        context.fillText(stat, 1672, 482 + index * 34);
+      });
+      return finalizeCanvasTexture(codeCanvas);
+    }
+
+    function makeWindowsScreenTexture(width = 1024, height = 640) {
+      const winCanvas = document.createElement("canvas");
+      winCanvas.width = width;
+      winCanvas.height = height;
+      const context = winCanvas.getContext("2d");
+      const gradient = context.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, "#0f2036");
+      gradient.addColorStop(0.58, "#17345a");
+      gradient.addColorStop(1, "#081321");
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, width, height);
+      for (let i = 0; i < 7; i += 1) {
+        context.fillStyle = "rgba(129,193,255,0.075)";
+        context.beginPath();
+        context.ellipse(85 + i * 170, 90 + (i % 3) * 105, 190, 62, -0.26, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.shadowColor = "rgba(72,188,255,0.48)";
+      context.shadowBlur = 30;
+      context.strokeStyle = "rgba(105,214,255,0.34)";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(0, 305);
+      context.bezierCurveTo(222, 252, 422, 330, 618, 274);
+      context.bezierCurveTo(790, 225, 900, 250, 1024, 208);
+      context.stroke();
+      context.shadowBlur = 0;
+      context.fillStyle = "#202a37";
+      context.fillRect(48, 72, 570, 394);
+      context.fillStyle = "#eef2f6";
+      context.fillRect(48, 72, 570, 38);
+      context.fillStyle = "#4a5668";
+      context.font = "600 18px Arial, sans-serif";
+      context.fillText("workspace_3d.html — Visual Studio Code", 64, 98);
+      context.fillStyle = "#171e29";
+      context.fillRect(54, 118, 558, 342);
+      const codeLines = [
+        "function buildYoga() {",
+        "  const lid = clamshell({ angle: 105 });",
+        "  const hinge = alignHinge(base, lid);",
+        "  addKeycapGrid(base, 6, 9);",
+        "  addTrackpad(base, { depth: 5.4 });",
+        "  mountArm(rightTableRearEdge);",
+        "  return { lid, base, hinge, arm };",
+        "}"
+      ];
+      const palette = ["#d98aa8", "#d4c27c", "#8fbce8", "#d4c27c", "#8fbce8", "#d4c27c", "#8fbce8", "#d98aa8"];
+      codeLines.forEach((line, index) => {
+        context.fillStyle = palette[index % palette.length];
+        context.font = "600 20px Menlo, monospace";
+        context.fillText(line, 76, 154 + index * 36);
+      });
+      context.fillStyle = "rgba(10,19,30,0.96)";
+      context.fillRect(642, 72, 334, 394);
+      context.fillStyle = "#253142";
+      context.fillRect(642, 72, 334, 36);
+      context.fillStyle = "#d8e0e9";
+      context.font = "600 17px Arial, sans-serif";
+      context.fillText("PowerShell", 658, 97);
+      context.fillStyle = "#88f0cb";
+      context.font = "600 18px Menlo, monospace";
+      ["PS C:\\workspace> ssh orca", "Connected · local", "PS C:\\workspace> git status", "On branch 2 · clean", "PS C:\\workspace> _"].forEach((line, index) => {
+        context.fillText(line, 660, 148 + index * 48);
+      });
+      context.fillStyle = "rgba(7,15,25,0.82)";
+      context.fillRect(0, height - 48, width, 48);
+      context.fillStyle = "#1976d2";
+      context.beginPath();
+      context.arc(30, height - 24, 14, 0, Math.PI * 2);
+      context.fill();
+      for (let i = 0; i < 7; i += 1) {
+        context.fillStyle = "rgba(231,239,248,0.66)";
+        context.fillRect(72 + i * 62, height - 38, 38, 28);
+      }
+      context.fillStyle = "#f1f6fb";
+      context.font = "600 16px Arial, sans-serif";
+      context.textAlign = "right";
+      context.fillText("21:47   06/12/2026", width - 24, height - 20);
+      context.textAlign = "left";
+      return finalizeCanvasTexture(winCanvas);
+    }
+
+    function makeIpadScreenTexture(width = 1024, height = 640) {
+      const padScreenCanvas = document.createElement("canvas");
+      padScreenCanvas.width = width;
+      padScreenCanvas.height = height;
+      const context = padScreenCanvas.getContext("2d");
+      const gradient = context.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, "#251c45");
+      gradient.addColorStop(0.55, "#4d3a6e");
+      gradient.addColorStop(0.8, "#b66669");
+      gradient.addColorStop(1, "#e5a56e");
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, width, height);
+      context.fillStyle = "rgba(255,235,224,0.42)";
+      context.beginPath();
+      context.arc(820, 178, 76, 0, Math.PI * 2);
+      context.fill();
+      for (let row = 0; row < 12; row += 1) {
+        for (let column = 0; column < 28; column += 1) {
+          const x = 8 + column * 38 + (row % 2) * 8;
+          const y = 348 + row * 26;
+          const heightValue = 60 + ((row * 47 + column * 29) % 190);
+          context.fillStyle = `rgba(${16 + (column % 4) * 7},${19 + (row % 3) * 8},${30 + (column % 5) * 8},0.84)`;
+          context.fillRect(x, y - heightValue, 27, heightValue);
+          context.fillStyle = "rgba(255,203,121,0.54)";
+          for (let windowRow = 0; windowRow < 4; windowRow += 1) {
+            if ((row + column + windowRow) % 3 === 0) {
+              context.fillRect(x + 5 + (windowRow % 2) * 11, y - heightValue + 14 + windowRow * 18, 5, 6);
+            }
+          }
+        }
+      }
+      context.fillStyle = "rgba(9,12,23,0.54)";
+      context.fillRect(0, 0, width, 64);
+      context.fillStyle = "#f8f3ef";
+      context.font = "600 28px Helvetica Neue, Arial, sans-serif";
+      context.fillText("23:48", 32, 42);
+      context.textAlign = "right";
+      context.font = "600 20px Helvetica Neue, Arial, sans-serif";
+      context.fillText("Sat 6 Dec   •   Wi-Fi   •   86%", width - 28, 40);
+      context.textAlign = "left";
+      context.fillStyle = "rgba(8,12,20,0.72)";
+      context.beginPath();
+      context.roundRect(0, height - 78, width, 78, 18);
+      context.fill();
+      ["Files", "Safari", "Chat", "Terminal", "Notes"].forEach((label, index) => {
+        const x = 84 + index * 205;
+        context.fillStyle = index === 2 ? "#d7c4ff" : "rgba(245,243,251,0.7)";
+        context.beginPath();
+        context.roundRect(x, height - 66, 48, 42, 10);
+        context.fill();
+        context.font = "600 14px Helvetica Neue, Arial, sans-serif";
+        context.fillStyle = "rgba(255,255,255,0.74)";
+        context.fillText(label, x - 2, height - 12);
+      });
+      return finalizeCanvasTexture(padScreenCanvas);
+    }
+
+    function makeMacbookScreenTexture(width = 1024, height = 640) {
+      const mbCanvas = document.createElement("canvas");
+      mbCanvas.width = width;
+      mbCanvas.height = height;
+      const context = mbCanvas.getContext("2d");
+      const gradient = context.createLinearGradient(0, 0, width, height);
+      gradient.addColorStop(0, "#151b22");
+      gradient.addColorStop(0.55, "#1d272f");
+      gradient.addColorStop(1, "#0c1116");
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, width, height);
+      context.fillStyle = "rgba(20,24,29,0.98)";
+      context.fillRect(0, 0, width, 34);
+      context.fillStyle = "#aab3bd";
+      context.font = "600 15px Helvetica Neue, Arial, sans-serif";
+      context.fillText("Terminal", 18, 23);
+      context.textAlign = "center";
+      context.fillText("codex — hkust workspace", width / 2, 23);
+      context.textAlign = "left";
+      context.fillStyle = "rgba(255,255,255,0.9)";
+      context.font = "600 18px Helvetica Neue, Arial, sans-serif";
+      context.textAlign = "right";
+      context.fillText("22:41", width - 18, 23);
+      context.textAlign = "left";
+      context.fillStyle = "#70e0bc";
+      context.font = "600 24px Menlo, monospace";
+      context.fillText("codex@hkust ~ %", 34, 92);
+      context.fillStyle = "#d8e2eb";
+      context.font = "400 20px Menlo, monospace";
+      ["render --quality high", "build workspace_3d.html", "verify --mode physical", "geometry: 0 problems", "ready for review ✓"].forEach((line, index) => {
+        context.fillStyle = index === 4 ? "#70e0bc" : "#c5d0da";
+        context.fillText(line, 34, 132 + index * 34);
+      });
+      context.fillStyle = "#70e0bc";
+      context.fillText("codex@hkust ~ % _", 34, 318);
+      context.fillStyle = "rgba(111,226,188,0.18)";
+      context.fillRect(24, 358, 976, 210);
+      context.strokeStyle = "rgba(111,226,188,0.34)";
+      context.lineWidth = 2;
+      context.strokeRect(24, 358, 976, 210);
+      context.fillStyle = "#dbe6ea";
+      context.font = "600 18px Menlo, monospace";
+      context.fillText("Workspace QA", 48, 392);
+      context.fillStyle = "#8ba0aa";
+      context.fillText("pass   syntax / JS module", 48, 432);
+      context.fillText("pass   interaction / 12 targets", 48, 466);
+      context.fillText("pass   geometry / 0 intersections", 48, 500);
+      context.fillText("pass   capture / 3200 × 1800", 48, 534);
+      return finalizeCanvasTexture(mbCanvas);
+    }
+
+    const screenCodeTexture = makeCodeScreenTexture();
+    const ipadScreenTexture = makeIpadScreenTexture();
+    const macbookScreenTexture = makeMacbookScreenTexture();
+    const windowsScreenTexture = makeWindowsScreenTexture();
+
+    function makeDrawerFaceTexture() {
+      const drawerCanvas = document.createElement("canvas");
+      drawerCanvas.width = 1024;
+      drawerCanvas.height = 512;
+      const context = drawerCanvas.getContext("2d");
+      const sheen = context.createLinearGradient(0, 0, 1024, 512);
+      sheen.addColorStop(0, "#202126");
+      sheen.addColorStop(0.4, "#111216");
+      sheen.addColorStop(1, "#08090b");
+      context.fillStyle = sheen;
+      context.fillRect(0, 0, 1024, 512);
+      context.strokeStyle = "rgba(238,232,220,0.88)";
+      context.lineWidth = 9;
+      context.strokeRect(38, 34, 948, 444);
+      context.strokeStyle = "rgba(138,127,113,0.7)";
+      context.lineWidth = 3;
+      context.strokeRect(58, 54, 908, 404);
+      context.strokeStyle = "rgba(248,242,230,0.72)";
+      context.lineWidth = 5;
+      context.strokeRect(88, 80, 848, 352);
+      context.strokeStyle = "rgba(184,174,157,0.46)";
+      context.lineWidth = 2;
+      context.strokeRect(103, 95, 818, 322);
+      context.fillStyle = "rgba(255,255,255,0.045)";
+      context.fillRect(24, 18, 976, 14);
+      return finalizeCanvasTexture(drawerCanvas);
+    }
+
+    const drawerFaceTexture = makeDrawerFaceTexture();
+
+    const material = {
+      deskLacquer: new THREE.MeshPhysicalMaterial({
+        color: 0x161517, roughness: 0.14, metalness: 0.1,
+        clearcoat: 1, clearcoatRoughness: 0.08
+      }),
+      deskInset: new THREE.MeshStandardMaterial({
+        color: 0x242426, roughness: 0.88, metalness: 0.02
+      }),
+      drawerFront: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.34, metalness: 0.1 }),
+      drawerFace: new THREE.MeshStandardMaterial({
+        map: drawerFaceTexture,
+        color: 0xffffff,
+        roughness: 0.26,
+        metalness: 0.12
+      }),
+      silverTrim: new THREE.MeshStandardMaterial({ color: 0xb6ada1, roughness: 0.28, metalness: 1 }),
+      riserTop: new THREE.MeshStandardMaterial({
+        color: 0xa1a6ac, roughness: 0.34, metalness: 0.85,
+        map: makeBrushedTexture("#a1a6ac", [230, 234, 238])
+      }),
+      steelBlack: new THREE.MeshStandardMaterial({ color: 0x0d0e11, roughness: 0.42, metalness: 0.58 }),
+      rackFrame: new THREE.MeshStandardMaterial({ color: 0xece5da, roughness: 0.5, metalness: 0.34 }),
+      rackWood: new THREE.MeshStandardMaterial({
+        color: 0x7a5542, roughness: 0.6, metalness: 0.03,
+        map: makeWoodTexture("#7a5542", [52, 32, 24])
+      }),
+      monitorShell: new THREE.MeshStandardMaterial({ color: 0x242427, roughness: 0.38, metalness: 0.25 }),
+      bezel: new THREE.MeshStandardMaterial({ color: 0x1b1b1e, roughness: 0.4, metalness: 0.2 }),
+      screen: new THREE.MeshStandardMaterial({
+        map: screenCodeTexture,
+        emissive: 0xffffff,
+        emissiveMap: screenCodeTexture,
+        emissiveIntensity: 0.72,
+        roughness: 0.32,
+        metalness: 0.08,
+        side: THREE.DoubleSide
+      }),
+      ipadScreen: new THREE.MeshStandardMaterial({
+        map: ipadScreenTexture,
+        emissive: 0xffffff,
+        emissiveMap: ipadScreenTexture,
+        emissiveIntensity: 0.72,
+        roughness: 0.3,
+        metalness: 0.05
+      }),
+      macbookScreen: new THREE.MeshStandardMaterial({
+        map: macbookScreenTexture,
+        emissive: 0xffffff,
+        emissiveMap: macbookScreenTexture,
+        emissiveIntensity: 0.72,
+        roughness: 0.3,
+        metalness: 0.05
+      }),
+      windowsScreen: new THREE.MeshStandardMaterial({
+        map: windowsScreenTexture,
+        emissive: 0xffffff,
+        emissiveMap: windowsScreenTexture,
+        emissiveIntensity: 0.74,
+        roughness: 0.3,
+        metalness: 0.05
+      }),
+      aluminum: new THREE.MeshStandardMaterial({
+        color: 0xc6c9cd, roughness: 0.27, metalness: 0.92,
+        map: makeBrushedTexture("#c6c9cd", [244, 246, 248])
+      }),
+      charcoal: new THREE.MeshStandardMaterial({ color: 0x26292d, roughness: 0.5, metalness: 0.22 }),
+      black: new THREE.MeshStandardMaterial({ color: 0x141619, roughness: 0.46, metalness: 0.2 }),
+      rubber: new THREE.MeshStandardMaterial({ color: 0x1d2024, roughness: 0.9, metalness: 0.02 }),
+      white: new THREE.MeshStandardMaterial({ color: 0xf3f1ec, roughness: 0.62, metalness: 0.04 }),
+      gray: new THREE.MeshStandardMaterial({ color: 0x626a73, roughness: 0.58, metalness: 0.28 }),
+      padDragon: new THREE.MeshStandardMaterial({ map: makeDragonPadTexture(), roughness: 0.9, metalness: 0.01 }),
+      padRadial: new THREE.MeshStandardMaterial({ map: makeRadialPadTexture(), roughness: 0.9, metalness: 0.01 }),
+      leather: new THREE.MeshStandardMaterial({ color: 0x81726b, roughness: 0.74, metalness: 0.03 }),
+      meshWrist: new THREE.MeshStandardMaterial({ color: 0x3f3932, roughness: 0.92, metalness: 0.02 }),
+      speakerBody: new THREE.MeshStandardMaterial({ color: 0x1c1b1d, roughness: 0.46, metalness: 0.22 }),
+      ringGlow: new THREE.MeshBasicMaterial({ color: 0xdff4ff, toneMapped: false }),
+      keycapCream: new THREE.MeshStandardMaterial({ color: 0xcbbcae, roughness: 0.55, metalness: 0.02 }),
+      keycapBlack: new THREE.MeshStandardMaterial({ color: 0x181a1d, roughness: 0.6, metalness: 0.04 }),
+      acrylic: new THREE.MeshPhysicalMaterial({
+        color: 0xdce8ef, roughness: 0.04, metalness: 0.01,
+        transparent: true, opacity: 0.22, depthWrite: false,
+        clearcoat: 1, clearcoatRoughness: 0.04,
+        side: THREE.DoubleSide
+      }),
+      ledBlue: new THREE.MeshBasicMaterial({ color: 0x60a5fa, toneMapped: false }),
+      ledAmber: new THREE.MeshBasicMaterial({ color: 0xd97706, toneMapped: false }),
+      ledGreen: new THREE.MeshBasicMaterial({ color: 0x22c55e, toneMapped: false }),
+      glass: new THREE.MeshPhysicalMaterial({
+        color: 0xbcd8e4, roughness: 0.06, metalness: 0.02,
+        transparent: true, opacity: 0.3, depthWrite: false
+      }),
+      orangeBox: new THREE.MeshStandardMaterial({ color: 0xd97b3f, roughness: 0.7, metalness: 0.04 }),
+      lampShade: new THREE.MeshStandardMaterial({
+        color: 0xcdc6b5, roughness: 0.35, metalness: 0.25,
+        emissive: 0xffb066, emissiveIntensity: 0.45
+      }),
+      lampBase: new THREE.MeshStandardMaterial({ color: 0x777a7c, roughness: 0.24, metalness: 0.88 })
+    };
+
+    function edgeMaterial(color = 0x475569, opacity = 0.44) {
+      return new THREE.LineBasicMaterial({
+        color,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        toneMapped: false
+      });
+    }
+
+    function registerPhysicalMaterial(source) {
+      const clone = source.clone();
+      clone.userData.baseOpacity = clone.opacity;
+      clone.userData.baseTransparent = clone.transparent;
+      clone.userData.baseDepthWrite = clone.depthWrite;
+      physicalMaterials.push(clone);
+      return clone;
+    }
+
+    function registerPhysicalMesh(mesh) {
+      physicalMeshes.push(mesh);
+      if (mesh.material && mesh.material.isMaterial) {
+        mesh.material = registerPhysicalMaterial(mesh.material);
+      }
+      return mesh;
+    }
+
+    function addEdges(mesh, color = 0x475569, opacity = 0.44, parent = null) {
+      if (!mesh.geometry) return null;
+      const lines = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 22), edgeMaterial(color, opacity));
+      lines.userData.baseOpacity = opacity;
+      lines.renderOrder = 4;
+      (parent || mesh).add(lines);
+      physicalEdges.push(lines);
+      return lines;
+    }
+
+    function box(parent, width, height, depth, x, y, z, sourceMaterial, options = {}) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), sourceMaterial);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(options.rx || 0, options.ry || 0, options.rz || 0);
+      mesh.castShadow = options.castShadow !== false;
+      mesh.receiveShadow = options.receiveShadow !== false;
+      registerPhysicalMesh(mesh);
+      parent.add(mesh);
+      if (options.outline !== false) addEdges(mesh, options.edgeColor, options.edgeOpacity);
+      return mesh;
+    }
+
+    function cylinder(parent, radiusTop, radiusBottom, height, radialSegments, x, y, z, sourceMaterial, options = {}) {
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(radiusTop, radiusBottom, height, radialSegments, 1, false),
+        sourceMaterial
+      );
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(options.rx || 0, options.ry || 0, options.rz || 0);
+      mesh.castShadow = options.castShadow !== false;
+      mesh.receiveShadow = options.receiveShadow !== false;
+      registerPhysicalMesh(mesh);
+      parent.add(mesh);
+      if (options.outline !== false) addEdges(mesh, options.edgeColor, options.edgeOpacity);
+      return mesh;
+    }
+
+    function sphere(parent, radius, x, y, z, sourceMaterial, options = {}) {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, options.segments || 16, options.rings || 10), sourceMaterial);
+      mesh.position.set(x, y, z);
+      mesh.scale.set(options.sx || 1, options.sy || 1, options.sz || 1);
+      mesh.castShadow = options.castShadow !== false;
+      mesh.receiveShadow = options.receiveShadow !== false;
+      registerPhysicalMesh(mesh);
+      parent.add(mesh);
+      if (options.outline !== false) addEdges(mesh, options.edgeColor, options.edgeOpacity);
+      return mesh;
+    }
+
+    function torus(parent, radius, tube, x, y, z, sourceMaterial, options = {}) {
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 8, 24, options.arc || Math.PI * 2), sourceMaterial);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(options.rx || 0, options.ry || 0, options.rz || 0);
+      mesh.castShadow = options.castShadow !== false;
+      registerPhysicalMesh(mesh);
+      parent.add(mesh);
+      if (options.outline !== false) addEdges(mesh, options.edgeColor, options.edgeOpacity);
+      return mesh;
+    }
+
+    function plane(parent, width, height, x, y, z, sourceMaterial, rotation = [0, 0, 0]) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), sourceMaterial);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+      registerPhysicalMesh(mesh);
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function roundedBox(parent, width, height, depth, radius, x, y, z, sourceMaterial, options = {}) {
+      const mesh = new THREE.Mesh(new RoundedBoxGeometry(width, height, depth, 4, radius), sourceMaterial);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(options.rx || 0, options.ry || 0, options.rz || 0);
+      mesh.castShadow = options.castShadow !== false;
+      mesh.receiveShadow = options.receiveShadow !== false;
+      registerPhysicalMesh(mesh);
+      parent.add(mesh);
+      if (options.outline !== false) addEdges(mesh, options.edgeColor, options.edgeOpacity);
+      return mesh;
+    }
+
+    function canvasLabel(text, subtext, width = 320, height = 160) {
+      const labelCanvas = document.createElement("canvas");
+      labelCanvas.width = width;
+      labelCanvas.height = height;
+      const context = labelCanvas.getContext("2d");
+      context.clearRect(0, 0, width, height);
+      context.fillStyle = "#f4f1ea";
+      context.fillRect(0, 0, width, height);
+      context.fillStyle = "#111827";
+      context.font = "700 42px Inter, Helvetica Neue, Arial, sans-serif";
+      context.textAlign = "center";
+      context.fillText(text, width / 2, 69);
+      context.fillStyle = "#6b7280";
+      context.font = "600 23px Inter, Helvetica Neue, Arial, sans-serif";
+      context.fillText(subtext, width / 2, 111);
+      const texture = new THREE.CanvasTexture(labelCanvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
+    }
+
+    const contactShadowCanvas = document.createElement("canvas");
+    contactShadowCanvas.width = 256;
+    contactShadowCanvas.height = 256;
+    const contactShadowContext = contactShadowCanvas.getContext("2d");
+    const contactShadowGradient = contactShadowContext.createRadialGradient(128, 128, 12, 128, 128, 126);
+    contactShadowGradient.addColorStop(0, "rgba(0,0,0,0.72)");
+    contactShadowGradient.addColorStop(0.55, "rgba(0,0,0,0.38)");
+    contactShadowGradient.addColorStop(1, "rgba(0,0,0,0)");
+    contactShadowContext.fillStyle = contactShadowGradient;
+    contactShadowContext.fillRect(0, 0, 256, 256);
+    const contactShadowTexture = new THREE.CanvasTexture(contactShadowCanvas);
+    const contactShadowLayer = new THREE.Group();
+    contactShadowLayer.name = "contact-shadow-layer";
+    world.add(contactShadowLayer);
+
+    function addContactShadow(parent, w, d, x, y, z, opacity = 0.28) {
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, d),
+        new THREE.MeshBasicMaterial({
+          map: contactShadowTexture,
+          transparent: true,
+          opacity,
+          depthWrite: false,
+          toneMapped: false
+        })
+      );
+      mesh.name = "contact-shadow";
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(x, y + 0.05, z);
+      mesh.renderOrder = 1;
+      parent.add(mesh);
+      parent.updateWorldMatrix(true, true);
+      contactShadowLayer.attach(mesh);
+      contactShadows.push(mesh);
+      return mesh;
+    }
+
+    const skirtingMaterial = new THREE.MeshStandardMaterial({
+      color: 0xe4dfd6,
+      roughness: 0.62,
+      metalness: 0.02
+    });
+    box(world, 760, 11, 1.6, 0, 5.5, -70.9, skirtingMaterial, { edgeOpacity: 0.12 });
+    box(world, 760, 0.9, 3.1, 0, 11.2, -70.25, skirtingMaterial, { outline: false });
+    const leftWall = new THREE.Mesh(
+      new THREE.PlaneGeometry(500, 330),
+      new THREE.MeshStandardMaterial({
+        map: damaskTexture,
+        bumpMap: damaskTexture,
+        bumpScale: 0.2,
+        roughness: 0.93,
+        metalness: 0.01
+      })
+    );
+    leftWall.position.set(-204, 165, -8);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.receiveShadow = true;
+    world.add(leftWall);
+    box(world, 1.6, 11, 500, -203.8, 5.5, -8, skirtingMaterial, { edgeOpacity: 0.12 });
+    box(world, 3.1, 0.9, 500, -203.15, 11.2, -8, skirtingMaterial, { outline: false });
+
+    function tagDevice(root, id, focusPoint) {
+      root.userData.deviceId = id;
+      root.traverse((object) => {
+        if (object.isMesh) {
+          object.userData.deviceId = id;
+          if (object.visible) devicePickMeshes.push(object);
+        }
+      });
+      deviceRoots.set(id, root);
+      deviceFocus.set(id, new THREE.Vector3(focusPoint[0], focusPoint[1], focusPoint[2]));
+    }
+
+    const deviceData = {
+      desk: {
+        name: "Main Desk",
+        zone: "Black-lacquer pedestal desk · 180 × 76 cm top at Y = 75 cm · 2+1+2 drawer cabinets",
+        role: "Lacquered cabinet desk with silver drawer trim; structural datum for the display, riser, pads, and concealed under-desk networking.",
+        links: []
+      },
+      stand: {
+        name: "Right Black PC Stand",
+        zone: "Right side table · X = +112 cm, top Y = 66 cm (below main desk), lower shelf Y = 12–16 cm",
+        role: "Secondary table holding the YOGA Windows host and its clamp arm, with the power distribution shelf below.",
+        links: [3, 7, 8]
+      },
+      rack: {
+        name: "3-Tier Wood & Metal Rack",
+        zone: "Main tabletop, left rear · X = -75 cm; slatted tiers at Y = 78, 96, 114 cm",
+        role: "Cream-painted X-scissor frame with red-brown wood slats; holds a desk lamp, storage boxes, and coiled cables.",
+        links: []
+      },
+      monitor: {
+        name: "Thunderbird Q8 Ultrawide Monitor",
+        zone: "Rear center display plane · center Y = 103 cm · 1500R curved rear Z = -30 cm",
+        role: "Slim-bezel 1500R curved ultrawide with a central column stand, top screen lamp, and built-in USB hub.",
+        links: [4, 5, 7]
+      },
+      riser: {
+        name: "Monitor Riser",
+        zone: "Center rear · silver deck Y = 85 cm, width 98 cm, depth 26 cm, black frame legs",
+        role: "Silver aluminum deck on black legs; left deck carries the MacBook, right deck the covered keyboard, cavity below hides the dock and speaker.",
+        links: [1, 3, 4, 5, 6, 8]
+      },
+      macbook: {
+        name: "MacBook Host",
+        zone: "Riser left deck · X = -28 cm, base Y = 86 cm, lid opens behind the monitor",
+        role: "Primary mobile workstation and master host feeding the single-cable Thunderbolt 4 topology.",
+        links: [1]
+      },
+      speaker: {
+        name: "Custom 3D-Printed Speaker",
+        zone: "Under-riser cavity · X = -8 cm, center Y = 78.5 cm",
+        role: "Matte-black horizontal enclosure with twin driver cones and a glowing white front ring.",
+        links: []
+      },
+      keyboard: {
+        name: "Keyboard",
+        zone: "Riser right deck · X = +30 cm, base Y = 86 cm, under a clear acrylic dust cover",
+        role: "Cream-keycap mechanical deck stored beneath a transparent acrylic cover on the riser's right deck.",
+        links: []
+      },
+      dock: {
+        name: "Hagibis TB4 Dock (40Gbps)",
+        zone: "Riser right cavity · X = +28 cm, center Y = 78 cm, under the silver deck",
+        role: "Central Thunderbolt 4 convergence hub for host uplink, downstream devices, display, LAN, and AC power.",
+        links: [1, 2, 3, 4, 5, 6, 8]
+      },
+      ipad: {
+        name: "iPad + Magic Keyboard",
+        zone: "Front-left active zone · X = -18 cm, Z = +14 cm, keyboard base Y = 76 cm",
+        role: "Landscape iPad floating on a Magic Keyboard cantilever with black keycaps and a large trackpad.",
+        links: [2]
+      },
+      mouse: {
+        name: "Razer Basilisk V3 Pro",
+        zone: "Front-right active zone · X = +42 cm, Z = +17 cm, on the radial-textured pad",
+        role: "Ergonomic precision pointer fed from the curved monitor's integrated USB 3.0 hub.",
+        links: [5]
+      },
+      windows: {
+        name: "Windows Host",
+        zone: "Right table top · X = +112 cm, base Y = 67 cm, silver YOGA laptop rotated open",
+        role: "YOGA Windows host for SSH control, Orca remote dispatch, and peer-to-peer file transfer, beside a clamp arm.",
+        links: [3, 7]
+      },
+      router: {
+        name: "Router",
+        zone: "On the floor under the desk · X = -8 cm, Y = 3–8 cm, rear Z = -22 cm",
+        role: "Wired Gigabit LAN source sitting beneath the rear desk, feeding the central TB4 hub through a vertical route.",
+        links: [6]
+      },
+      power: {
+        name: "Power Strip",
+        zone: "Right table lower shelf · X = +112 cm, Y = 13–18 cm",
+        role: "Switched AC distribution point for the central dock and concealed infrastructure.",
+        links: [8]
+      }
+    };
+
+    const cableData = {
+      1: {
+        kind: "data",
+        protocol: "Thunderbolt 4 Upstream",
+        spec: "40 Gbps Bidirectional",
+        route: "MacBook Host ↔ Hagibis TB4 Dock",
+        role: "Master single-cable TB4 uplink carrying PCIe data, dual display video streams, and wired LAN.",
+        sourceIds: ["macbook"],
+        targetIds: ["dock"],
+        preferredT: 0.25
+      },
+      2: {
+        kind: "data",
+        protocol: "Thunderbolt 4 / USB-C Downstream #1",
+        spec: "40 Gbps",
+        route: "Hagibis TB4 Dock → iPad + Magic Keyboard",
+        role: "Sidecar extended workspace stream plus shared wired Gigabit network access.",
+        sourceIds: ["dock"],
+        targetIds: ["ipad"],
+        preferredT: 0.56
+      },
+      3: {
+        kind: "data",
+        protocol: "Thunderbolt 4 Downstream #2 (Thunderbolt Bridge)",
+        spec: "40 Gbps Peer-to-Peer Bridge",
+        route: "Hagibis TB4 Dock ↔ Windows Host",
+        role: "Direct Thunderbolt IP bridge for SSH control, Orca remote server dispatch, and high-speed file transfer.",
+        sourceIds: ["dock"],
+        targetIds: ["windows"],
+        preferredT: 0.54
+      },
+      4: {
+        kind: "data",
+        protocol: "HDMI (Rear Concealed Route)",
+        spec: "High-Refresh Ultrawide Video",
+        route: "Hagibis TB4 Dock → Thunderbird Q8 Ultrawide Monitor",
+        role: "Concealed rear video link driving the curved ultrawide monitor at high refresh rate.",
+        sourceIds: ["dock"],
+        targetIds: ["monitor"],
+        preferredT: 0.48
+      },
+      5: {
+        kind: "data",
+        protocol: "USB 3.0 Upstream + Monitor Built-in USB Hub",
+        spec: "5 Gbps USB 3.0 + Hub Downstream",
+        route: "Hagibis TB4 Dock → Thunderbird Q8 Monitor → Razer Basilisk V3 Pro",
+        role: "Routes upstream USB 3.0 into the monitor's integrated USB hub and down to the Razer mouse to minimize desk cable clutter.",
+        sourceIds: ["dock", "monitor"],
+        targetIds: ["monitor", "mouse"],
+        preferredT: 0.68
+      },
+      6: {
+        kind: "data",
+        protocol: "RJ45 Gigabit Ethernet",
+        spec: "1 Gbps Wired LAN",
+        route: "Router (Under Desk) → Hagibis TB4 Dock",
+        role: "Rises vertically from the under-desk router into the central TB4 dock, distributing wired LAN to both Mac and iPad.",
+        sourceIds: ["router"],
+        targetIds: ["dock"],
+        preferredT: 0.42
+      },
+      7: {
+        kind: "power",
+        protocol: "USB-C Reverse Power Delivery",
+        spec: "90W Reverse PD",
+        route: "Thunderbird Q8 Ultrawide Monitor → Windows Host",
+        role: "Delivers 90W USB-C reverse power directly from the monitor to run the Windows Host on the right stand.",
+        sourceIds: ["monitor"],
+        targetIds: ["windows"],
+        preferredT: 0.29
+      },
+      8: {
+        kind: "power",
+        protocol: "AC Mains Power",
+        spec: "AC Mains Power Feed",
+        route: "Power Strip (Right Stand) → Hagibis TB4 Dock",
+        role: "Primary AC mains feed powering the central Hagibis TB4 hub from the right stand power strip.",
+        sourceIds: ["power"],
+        targetIds: ["dock"],
+        preferredT: 0.47
+      }
+    };
+
+    // Black lacquered pedestal desk: two two-drawer cabinets, a full-width top row and an open knee bay.
+    const desk = new THREE.Group();
+    desk.name = "main-desk";
+    world.add(desk);
+    roundedBox(desk, 180, 3, 76, 1.45, 0, 73.5, 0, material.deskLacquer, { edgeColor: 0x3b3d42, edgeOpacity: 0.24 });
+    roundedBox(desk, 119, 0.34, 49, 0.4, 0, 75.02, -1.5, material.deskInset, { outline: false });
+    box(desk, 180, 0.52, 0.5, 0, 74.16, 38.2, material.silverTrim, { outline: false, castShadow: false });
+    box(desk, 179.2, 0.32, 0.5, 0, 72.35, 38.18, material.silverTrim, { outline: false, castShadow: false });
+
+    const addDrawerFace = (x, y, width, height) => {
+      const face = plane(desk, width, height, x, y, 32.31, material.drawerFace, [0, 0, 0]);
+      face.name = "desk-drawer-face";
+      torus(desk, 1.24, 0.22, x, y, 32.86, material.silverTrim, { outline: false, castShadow: false });
+      sphere(desk, 0.92, x, y, 32.96, material.black, {
+        segments: 14,
+        rings: 9,
+        sy: 0.82,
+        outline: false,
+        castShadow: false
+      });
+    };
+
+    const pedestalShape = (x) => {
+      roundedBox(desk, 36, 70, 64, 0.8, x, 37, 0, material.drawerFront, { edgeColor: 0x1e293b, edgeOpacity: 0.2 });
+      addContactShadow(desk, 45, 71, x, 0.03, 0, 0.26);
+      for (const footX of [x - 13.2, x + 13.2]) {
+        for (const footZ of [-23, 23]) {
+          roundedBox(desk, 3.2, 2.4, 3.2, 0.7, footX, 1.2, footZ, material.black, { outline: false });
+        }
+      }
+      addDrawerFace(x, 46, 32.4, 21);
+      addDrawerFace(x, 21, 32.4, 23);
+      addDrawerFace(x, 65.5, 32, 10.5);
+    };
+    pedestalShape(-66);
+    pedestalShape(66);
+    addDrawerFace(0, 65.5, 88, 10.5);
+    box(desk, 88.8, 11.2, 2.2, 0, 65.5, 31.25, material.drawerFront, { edgeColor: 0x26303a, edgeOpacity: 0.2 });
+    box(desk, 145, 61, 1.8, 0, 34, -30.1, material.drawerFront, { outline: false });
+    box(desk, 1.8, 62, 60, -48.9, 34, 0, material.drawerFront, { outline: false });
+    box(desk, 1.8, 62, 60, 48.9, 34, 0, material.drawerFront, { outline: false });
+    box(desk, 88, 0.5, 0.4, 0, 59.65, 32.2, material.silverTrim, { outline: false, castShadow: false });
+    tagDevice(desk, "desk", [0, 75, 2]);
+
+    // Right matte-black side table, lower than the main desk.
+    const stand = new THREE.Group();
+    stand.name = "right-pc-stand";
+    world.add(stand);
+    box(stand, 40, 2.5, 60, 112, 64.75, -4, material.charcoal, { edgeColor: 0x1e293b, edgeOpacity: 0.34 });
+    box(stand, 4.5, 64, 54, 94.5, 32, -4, material.charcoal, { edgeColor: 0x1e293b, edgeOpacity: 0.34 });
+    box(stand, 4.5, 64, 54, 129.5, 32, -4, material.charcoal, { edgeColor: 0x1e293b, edgeOpacity: 0.34 });
+    box(stand, 36, 2, 8, 112, 14, 18, material.charcoal, { edgeColor: 0x1e293b, edgeOpacity: 0.32 });
+    box(stand, 33, 1.4, 42, 112, 12.8, -16, material.charcoal, { edgeColor: 0x1e293b, edgeOpacity: 0.3 });
+    box(stand, 40, 1.4, 4, 112, 47, -31, material.charcoal, { edgeColor: 0x1e293b, edgeOpacity: 0.3 });
+    addContactShadow(stand, 49, 70, 112, 0.04, -4, 0.34);
+    for (const x of [94.5, 129.5]) {
+      for (const z of [-28, 20]) {
+        cylinder(stand, 1.2, 1.45, 3.2, 12, x, 3.1, z, material.black, { outline: false });
+      }
+    }
+    tagDevice(stand, "stand", [112, 66, -4]);
+
+    // Three-tier rack: cream-painted folding X frame, joint rivets and red-brown walnut slats.
+    const rack = new THREE.Group();
+    rack.name = "three-tier-rack";
+    world.add(rack);
+    addContactShadow(rack, 46, 31, -75, 75.08, -15, 0.24);
+    for (const tierY of [78, 96, 114]) {
+      for (const slatX of [-86.4, -78, -69.6, -61.2]) {
+        roundedBox(rack, 8.1, 1.7, 21, 0.3, slatX, tierY, -15.5, material.rackWood, {
+          edgeColor: 0x4a3b33,
+          edgeOpacity: 0.18
+        });
+      }
+    }
+    for (const boundary of [[78, 96], [96, 114]]) {
+      const midY = (boundary[0] + boundary[1]) / 2;
+      for (const z of [-26.0, -5.0]) {
+        box(rack, 1.15, 23.4, 1.15, -75, midY, z, material.rackFrame, {
+          rz: 0.68,
+          edgeColor: 0x7b746a,
+          edgeOpacity: 0.16
+        });
+        box(rack, 1.15, 23.4, 1.15, -75, midY, z, material.rackFrame, {
+          rz: -0.68,
+          edgeColor: 0x7b746a,
+          edgeOpacity: 0.16
+        });
+        sphere(rack, 0.72, -75, midY, z, material.lampBase, { segments: 10, rings: 7, outline: false });
+      }
+    }
+    for (const z of [-26, -5]) {
+      for (const x of [-83, -67]) {
+        cylinder(rack, 0.76, 0.9, 3.2, 10, x, 76.6, z, material.rackFrame, { outline: false });
+        box(rack, 3.3, 0.8, 1.8, x, 75.4, z, material.rackFrame, { rx: Math.PI / 2, outline: false });
+      }
+    }
+
+    cylinder(rack, 4.2, 4.7, 0.9, 22, -82, 115.7, -15.5, material.lampBase, { outline: false });
+    cylinder(rack, 0.55, 0.55, 12, 10, -82, 121.8, -15.5, material.lampBase, { outline: false });
+    const deskLampCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-82, 127.5, -15.5),
+      new THREE.Vector3(-83.8, 130.4, -15.5),
+      new THREE.Vector3(-88.3, 131.4, -15.5),
+      new THREE.Vector3(-91.2, 129.7, -15.5)
+    ]);
+    const deskLampNeck = new THREE.Mesh(
+      new THREE.TubeGeometry(deskLampCurve, 28, 0.5, 8, false),
+      material.lampBase
+    );
+    registerPhysicalMesh(deskLampNeck);
+    rack.add(deskLampNeck);
+    const lampHead = roundedBox(rack, 8.5, 0.75, 4.8, 1.7, -91.1, 129.4, -15.5, material.lampBase, {
+      rz: -0.08,
+      outline: false
+    });
+    lampHead.scale.z = 0.88;
+    box(rack, 6.9, 0.18, 3.8, -91.1, 129.02, -15.5, material.ringGlow, { outline: false, castShadow: false });
+    box(rack, 10, 6.4, 6.4, -84, 98.6, -13, material.orangeBox, { edgeOpacity: 0.18 });
+    box(rack, 7.6, 5, 8, -67, 98, -16.5, material.white, { edgeOpacity: 0.16 });
+    box(rack, 7, 5.2, 7, -75.5, 98.2, -10.2, material.glass, { edgeOpacity: 0.14 });
+    torus(rack, 4.2, 1.15, -83, 80.8, -15, material.orangeBox, { arc: Math.PI * 2, outline: false });
+    torus(rack, 4.2, 1.15, -83, 81.9, -15, material.orangeBox, { arc: Math.PI * 2, outline: false });
+    box(rack, 6, 4, 6, -67.5, 80.7, -12, material.black, { edgeOpacity: 0.16 });
+    box(rack, 5, 3.4, 5, -75.5, 80.4, -20, material.white, { edgeOpacity: 0.14 });
+    tagDevice(rack, "rack", [-75, 96, -15]);
+
+    // Curved ultrawide monitor with slim bezel, column stand and top screen lamp.
+    const monitorGroup = new THREE.Group();
+    monitorGroup.name = "curved-ultrawide-monitor";
+    monitorGroup.position.set(1, 108, -32);
+    world.add(monitorGroup);
+
+    function makeCurvedPanelGeometry(width, height, curvature, bulge = 0, segments = 96) {
+      curvedMonitorSegments = Math.max(curvedMonitorSegments, segments);
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      for (let i = 0; i <= segments; i += 1) {
+        const u = -1 + (2 * i / segments);
+        const x = u * width / 2;
+        const z = curvature * u * u + bulge;
+        positions.push(x, -height / 2, z, x, height / 2, z);
+        const textureU = i / segments;
+        uvs.push(textureU, 0, textureU, 1);
+        if (i < segments) {
+          const a = i * 2;
+          indices.push(a, a + 2, a + 1, a + 2, a + 3, a + 1);
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      return geometry;
+    }
+
+    const curvedShell = new THREE.Mesh(makeCurvedPanelGeometry(96, 33, 10.2, -2.4), material.monitorShell);
+    curvedShell.name = "monitor-shell";
+    curvedShell.castShadow = true;
+    curvedShell.receiveShadow = true;
+    registerPhysicalMesh(curvedShell);
+    monitorGroup.add(curvedShell);
+    addEdges(curvedShell, 0x334155, 0.42);
+
+    const curvedScreen = new THREE.Mesh(makeCurvedPanelGeometry(90, 30.4, 9.9, 0.2), material.screen);
+    curvedScreen.name = "monitor-screen";
+    curvedScreen.position.z = 0.24;
+    registerPhysicalMesh(curvedScreen);
+    monitorGroup.add(curvedScreen);
+
+    const curvedChin = new THREE.Mesh(makeCurvedPanelGeometry(89, 2.4, 9.8, 0.6), material.bezel);
+    curvedChin.name = "monitor-chin";
+    curvedChin.position.set(0, -16.7, 0);
+    registerPhysicalMesh(curvedChin);
+    monitorGroup.add(curvedChin);
+    roundedBox(monitorGroup, 24, 1, 13, 0.5, 0, -20.4, 0, material.bezel, { outline: false });
+    roundedBox(monitorGroup, 3.2, 12.5, 3.8, 1.2, 0, -13.65, -3, material.monitorShell, { outline: false }).name = "monitor-column";
+    roundedBox(monitorGroup, 8.4, 7.6, 1.2, 0.7, 0, -1.2, -1.45, material.monitorShell, { outline: false }).name = "monitor-vesa-head";
+    roundedBox(monitorGroup, 16.4, 0.82, 1.3, 0.36, 0, 18.5, -1.9, material.bezel, { outline: false }).name = "screenbar-clamp";
+    roundedBox(monitorGroup, 66, 1.7, 2.7, 0.48, 0, 17.7, -1.45, material.bezel, { outline: false }).name = "screenbar-wing";
+    for (const x of [-33.2, 33.2]) {
+      roundedBox(monitorGroup, 1.1, 2.1, 3.3, 0.42, x, 17.55, -1.35, material.bezel, { outline: false });
+    }
+    const lampStrip = box(monitorGroup, 63.2, 0.48, 0.72, 0, 16.95, -0.38, new THREE.MeshBasicMaterial({ color: 0x46eaf8, toneMapped: false }), { outline: false, castShadow: false });
+    lampStrip.userData.keepReadable = true;
+
+    const screenLineMaterial = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.48, depthWrite: false });
+    const screenLineGeometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-29, 3.4, 4.4), new THREE.Vector3(-7, 3.4, 2.6),
+      new THREE.Vector3(5, 1.6, 1.2), new THREE.Vector3(31, 1.6, 4.6)
+    ]);
+    const screenLine = new THREE.Line(screenLineGeometry, screenLineMaterial);
+    screenLine.name = "monitor-signal-guide";
+    screenLine.visible = false;
+    monitorGroup.add(screenLine);
+    tagDevice(monitorGroup, "monitor", [0, 108, -28]);
+
+    // Monitor riser: silver deck, black frame legs, open storage cavity below.
+    const riser = new THREE.Group();
+    riser.name = "monitor-riser";
+    world.add(riser);
+    roundedBox(riser, 98, 2, 26, 0.8, -1, 84, -15, material.riserTop, { edgeColor: 0x475569, edgeOpacity: 0.26 });
+    for (const x of [-46, 44]) {
+      for (const z of [-26.5, -4.5]) {
+        box(riser, 2.2, 8, 2.2, x, 79, z, material.steelBlack, { edgeColor: 0x1e293b, edgeOpacity: 0.24 });
+        addContactShadow(riser, 6.2, 6.2, x, 75.02, z, 0.22);
+      }
+    }
+    box(riser, 91, 1.1, 1.6, -1, 80.2, -26.3, material.steelBlack, { outline: false });
+    box(riser, 91, 1.1, 1.6, -1, 80.2, -3.7, material.steelBlack, { outline: false });
+    tagDevice(riser, "riser", [-1, 85, -15]);
+
+    // MacBook Host: closed silver chassis, full keyboard deck and a dark terminal display.
+    const macbook = new THREE.Group();
+    macbook.name = "macbook-host";
+    macbook.position.set(-24, 85, -8.5);
+    world.add(macbook);
+    addContactShadow(macbook, 30, 21, 0, 0.02, 0, 0.3);
+    roundedBox(macbook, 27, 0.85, 18, 0.52, 0, 0.46, 0, material.aluminum, { edgeColor: 0x475569, edgeOpacity: 0.18 });
+    roundedBox(macbook, 23.4, 0.38, 9.6, 0.3, 0, 1.04, 1.15, material.charcoal, { outline: false });
+    const macKeyGeometry = new THREE.BoxGeometry(1.55, 0.2, 1.04);
+    const macKeys = new THREE.InstancedMesh(macKeyGeometry, material.black, 60);
+    const macKeyMatrix = new THREE.Matrix4();
+    let macKeyIndex = 0;
+    for (let row = 0; row < 5; row += 1) {
+      for (let col = 0; col < 12; col += 1) {
+        macKeyMatrix.setPosition(-9.75 + col * 1.77, 1.27, -1.8 + row * 1.17);
+        macKeys.setMatrixAt(macKeyIndex, macKeyMatrix);
+        macKeyIndex += 1;
+      }
+    }
+    macKeys.instanceMatrix.needsUpdate = true;
+    macbook.add(macKeys);
+    roundedBox(macbook, 10.4, 0.12, 5.2, 0.2, 0, 1.12, 4.65, material.glass, { outline: false, castShadow: false });
+    roundedBox(macbook, 23.5, 0.45, 1.0, 0.2, 0, 0.95, -8.35, material.black, { outline: false });
+    const mbDisplay = new THREE.Group();
+    mbDisplay.position.set(0, 1.02, -8.1);
+    mbDisplay.rotation.x = -0.29;
+    macbook.add(mbDisplay);
+    roundedBox(mbDisplay, 27, 17.8, 0.68, 0.42, 0, 8.7, -0.05, material.aluminum, { edgeColor: 0x475569, edgeOpacity: 0.16 });
+    box(mbDisplay, 24.1, 15.2, 0.1, 0, 9.1, 0.36, material.macbookScreen, { outline: false });
+    box(mbDisplay, 24.1, 0.68, 0.14, 0, 17.27, 0.42, material.black, { outline: false, castShadow: false });
+    box(mbDisplay, 24.1, 0.72, 0.14, 0, 1.07, 0.42, material.black, { outline: false, castShadow: false });
+    tagDevice(macbook, "macbook", [-24, 95.1, -25.5]);
+
+    // Custom 3D-printed speaker tucked under the riser: matte body, glowing white ring.
+    const speaker = new THREE.Group();
+    speaker.name = "custom-speaker";
+    speaker.position.set(-8, 78.5, -14.5);
+    world.add(speaker);
+    addContactShadow(speaker, 30, 15, 0, -3.45, 1.2, 0.26);
+    roundedBox(speaker, 26, 7, 11, 1.4, 0, 0, 0, material.speakerBody, { edgeColor: 0x1e293b, edgeOpacity: 0.26 });
+    cylinder(speaker, 4.4, 4.6, 0.8, 24, -5.5, 0, 5.6, material.rubber, { rx: Math.PI / 2, outline: false });
+    cylinder(speaker, 4.4, 4.6, 0.8, 24, 5.5, 0, 5.6, material.rubber, { rx: Math.PI / 2, outline: false });
+    torus(speaker, 3.4, 0.55, 0, 0, 6.05, material.ringGlow, { rx: Math.PI / 2, outline: false, castShadow: false });
+    const ringGlowDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(3.55, 28),
+      new THREE.MeshBasicMaterial({ color: 0xc8edf8, transparent: true, opacity: 0.35, toneMapped: false, depthWrite: false })
+    );
+    ringGlowDisc.position.set(0, 0, 6.08);
+    speaker.add(ringGlowDisc);
+    for (const holeX of [-11, -9.2, -7.4, 9.2, 11]) {
+      cylinder(speaker, 0.42, 0.42, 0.5, 10, holeX, 0, 5.7, material.black, { rx: Math.PI / 2, outline: false, castShadow: false });
+    }
+    for (let row = 0; row < 4; row += 1) {
+      for (let col = 0; col < 18; col += 1) {
+        if (col > 5 && col < 12) continue;
+        cylinder(speaker, 0.13, 0.13, 0.24, 6, -9.7 + col * 1.14, -2.2 + row * 1.22, 5.58, material.black, { rx: Math.PI / 2, outline: false, castShadow: false });
+      }
+    }
+    tagDevice(speaker, "speaker", [-8, 78.5, -8.8]);
+    const puck = new THREE.Group();
+    puck.name = "riser-puck-controller";
+    puck.position.set(-32, 76.05, -15);
+    world.add(puck);
+    addContactShadow(puck, 9, 9, 0, 0.02, 0, 0.24);
+    cylinder(puck, 3.0, 3.3, 1.7, 28, 0, 0.85, 0, material.black, { edgeOpacity: 0.18 });
+    cylinder(puck, 1.55, 1.7, 0.5, 24, 0, 1.95, 0, material.charcoal, { outline: false });
+    torus(puck, 2.35, 0.14, 0, 1.74, 0, material.silverTrim, { rx: Math.PI / 2, outline: false, castShadow: false });
+
+    // Keyboard under a clear acrylic dust cover on the riser's right deck.
+    const keyboard = new THREE.Group();
+    keyboard.name = "external-keyboard";
+    keyboard.position.set(30, 85, -15);
+    world.add(keyboard);
+    addContactShadow(keyboard, 32, 13, 0, 0.02, 0, 0.24);
+    roundedBox(keyboard, 28, 1.1, 9.4, 0.7, 0, 0.55, 0, material.charcoal, { edgeColor: 0x1e293b, edgeOpacity: 0.24 });
+    const keycapGeometry = new THREE.BoxGeometry(1.55, 0.3, 1.12);
+    const keycapCreamMesh = new THREE.InstancedMesh(keycapGeometry, material.keycapCream, 52);
+    let keycapIndex = 0;
+    const keycapMatrix = new THREE.Matrix4();
+    for (let row = 0; row < 4; row += 1) {
+      for (let col = 0; col < 13; col += 1) {
+        keycapMatrix.setPosition(-11.7 + col * 1.95, 1.32, -2.9 + row * 1.62);
+        keycapCreamMesh.setMatrixAt(keycapIndex, keycapMatrix);
+        keycapIndex += 1;
+      }
+    }
+    keycapCreamMesh.instanceMatrix.needsUpdate = true;
+    keyboard.add(keycapCreamMesh);
+    roundedBox(keyboard, 6.2, 0.3, 1.1, 0.2, 0, 1.35, 3.12, material.black, { outline: false, castShadow: false });
+    box(keyboard, 30.4, 0.16, 11.2, 0, 5.0, 0, material.acrylic, { edgeColor: 0xf4fbff, edgeOpacity: 0.52 });
+    box(keyboard, 0.25, 4.2, 11.0, -15.05, 2.95, 0, material.acrylic, { edgeColor: 0xf4fbff, edgeOpacity: 0.46 });
+    box(keyboard, 0.25, 4.2, 11.0, 15.05, 2.95, 0, material.acrylic, { edgeColor: 0xf4fbff, edgeOpacity: 0.46 });
+    box(keyboard, 30.0, 4.2, 0.25, 0, 2.95, -5.45, material.acrylic, { edgeColor: 0xf4fbff, edgeOpacity: 0.46 });
+    box(keyboard, 30.0, 4.2, 0.25, 0, 2.95, 5.45, material.acrylic, { edgeColor: 0xf4fbff, edgeOpacity: 0.46 });
+    tagDevice(keyboard, "keyboard", [30, 86.5, -15]);
+
+    // Concealed Hagibis TB4 Dock under the right half of the riser.
+    const dock = new THREE.Group();
+    dock.name = "hagibis-tb4-dock";
+    dock.position.set(28, 78.1, -19.5);
+    world.add(dock);
+    addContactShadow(dock, 26, 16, 0, -3.05, 0, 0.22);
+    roundedBox(dock, 22, 6.2, 12.6, 1, 0, 0, 0, material.charcoal, { edgeColor: 0x1e293b, edgeOpacity: 0.28 });
+    box(dock, 18.4, 3.9, 0.9, 0, 0.25, 6.55, material.black, { outline: false });
+    for (const x of [-6.6, -3.8, -1, 1.8, 4.6, 7.4]) {
+      box(dock, 1.5, 0.65, 0.35, x, 0.25, 7.05, material.gray, { outline: false, castShadow: false });
+    }
+    cylinder(dock, 0.48, 0.48, 0.3, 10, 8.2, -1.15, 6.8, material.ledBlue, { rx: Math.PI / 2, outline: false, castShadow: false });
+    box(dock, 10.8, 1.8, 0.28, 10.3, 1.1, -0.2, material.aluminum, { outline: false, castShadow: false });
+    tagDevice(dock, "dock", [28, 78.1, -13.1]);
+
+    // iPad landscape on a floating Magic Keyboard cantilever, above the dragon pad.
+    const ipad = new THREE.Group();
+    ipad.name = "ipad-magic-keyboard";
+    ipad.position.set(-15, 75.36, 12);
+    ipad.rotation.y = 0.06;
+    world.add(ipad);
+    addContactShadow(ipad, 30, 22, 0, 0.02, 0, 0.26);
+    roundedBox(ipad, 27, 1.2, 19, 1.0, 0, 0.6, 0, material.aluminum, { edgeColor: 0x475569, edgeOpacity: 0.2 });
+    roundedBox(ipad, 24.4, 0.16, 13.2, 0.2, 0, 1.25, -1.25, material.charcoal, { outline: false });
+    const ipadKeyGeometry = new THREE.BoxGeometry(1.8, 0.28, 1.4);
+    const ipadKeys = new THREE.InstancedMesh(ipadKeyGeometry, material.keycapBlack, 60);
+    let ipadKeyIndex = 0;
+    const ipadKeyMatrix = new THREE.Matrix4();
+    for (let row = 0; row < 5; row += 1) {
+      for (let col = 0; col < 12; col += 1) {
+        if (row === 4 && col > 8) continue;
+        ipadKeyMatrix.setPosition(-9.65 + col * 1.77, 1.44, -5.45 + row * 1.56);
+        ipadKeys.setMatrixAt(ipadKeyIndex, ipadKeyMatrix);
+        ipadKeyIndex += 1;
+      }
+    }
+    ipadKeys.count = ipadKeyIndex;
+    ipadKeys.instanceMatrix.needsUpdate = true;
+    ipad.add(ipadKeys);
+    roundedBox(ipad, 10.8, 0.14, 5.3, 0.42, 0, 1.3, 4.95, material.glass, { outline: false, castShadow: false });
+    cylinder(ipad, 0.82, 0.82, 23, 16, 0, 1.42, -7.75, material.charcoal, { rx: Math.PI / 2, outline: false });
+    box(ipad, 2.2, 8.7, 1.3, 0, 5.7, -8.45, material.aluminum, { rx: -0.18, outline: false });
+    const ipadDisplay = new THREE.Group();
+    ipadDisplay.position.set(0, 4.1, -7.8);
+    ipadDisplay.rotation.x = -0.2;
+    ipad.add(ipadDisplay);
+    roundedBox(ipadDisplay, 26.2, 17.2, 0.76, 0.72, 0, 8.6, 0, material.monitorShell, { edgeColor: 0x1e293b, edgeOpacity: 0.22 });
+    box(ipadDisplay, 25.0, 15.5, 0.12, 0, 8.7, 0.43, material.ipadScreen, { outline: false });
+    tagDevice(ipad, "ipad", [-15, 88.1, 3.5]);
+
+    // Desk pads: dragon desk mat, radial mouse pad, leather and mesh wrist rests.
+    const rightPad = roundedBox(world, 56, 0.25, 40, 0.9, 48, 75.125, 14, material.charcoal, { outline: false });
+    rightPad.name = "right-charcoal-desk-pad";
+    const dragonPad = roundedBox(world, 86, 0.35, 39, 1.25, -24, 75.175, 14, material.padDragon, { outline: false });
+    dragonPad.name = "alienware-dragon-desk-pad";
+    roundedBox(world, 7, 1.8, 36, 1.35, -61.5, 75.9, 14, material.leather, { outline: false });
+    const radialPad = roundedBox(world, 33, 0.42, 29, 1.1, 39, 75.46, 15, material.padRadial, { outline: false });
+    radialPad.name = "radial-mouse-pad";
+    roundedBox(world, 13.5, 1.8, 7.2, 1.65, 39, 76.67, 24, material.meshWrist, { outline: false });
+    addContactShadow(world, 15, 9, 39, 75.68, 24, 0.18);
+
+    // Razer Basilisk V3 Pro with a lit three-headed snake mark and green underglow.
+    const razerMarkCanvas = document.createElement("canvas");
+    razerMarkCanvas.width = 256;
+    razerMarkCanvas.height = 256;
+    const razerMarkContext = razerMarkCanvas.getContext("2d");
+    razerMarkContext.clearRect(0, 0, 256, 256);
+    razerMarkContext.strokeStyle = "#22ff44";
+    razerMarkContext.fillStyle = "#22ff44";
+    razerMarkContext.lineWidth = 12;
+    razerMarkContext.lineCap = "round";
+    razerMarkContext.lineJoin = "round";
+    for (const angle of [-0.62, 0, 0.62]) {
+      razerMarkContext.save();
+      razerMarkContext.translate(128, 152);
+      razerMarkContext.rotate(angle);
+      razerMarkContext.beginPath();
+      razerMarkContext.moveTo(0, 30);
+      razerMarkContext.bezierCurveTo(-10, 2, -11, -39, 0, -75);
+      razerMarkContext.bezierCurveTo(12, -39, 10, 2, 0, 30);
+      razerMarkContext.stroke();
+      razerMarkContext.beginPath();
+      razerMarkContext.arc(-17, -44, 8, 0, Math.PI * 2);
+      razerMarkContext.arc(17, -44, 8, 0, Math.PI * 2);
+      razerMarkContext.fill();
+      razerMarkContext.restore();
+    }
+    const razerMarkMaterial = new THREE.MeshBasicMaterial({
+      map: finalizeCanvasTexture(razerMarkCanvas),
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const mouse = new THREE.Group();
+    mouse.name = "razer-basilisk-v3-pro";
+    mouse.position.set(40, 75.72, 12);
+    world.add(mouse);
+    const mouseBody = sphere(mouse, 4.7, 0, 1.9, 0.2, material.charcoal, {
+      segments: 22,
+      rings: 14,
+      sx: 0.72,
+      sy: 0.4,
+      sz: 1.33,
+      edgeColor: 0x1e293b,
+      edgeOpacity: 0.22
+    });
+    mouseBody.rotation.x = -0.09;
+    box(mouse, 3.05, 0.28, 3.8, -1.65, 3.68, -1.1, material.black, { outline: false, castShadow: false });
+    box(mouse, 3.05, 0.28, 3.8, 1.65, 3.68, -1.1, material.black, { outline: false, castShadow: false });
+    cylinder(mouse, 0.55, 0.55, 1.6, 12, 0, 4.05, -0.1, material.gray, { rx: Math.PI / 2, outline: false, castShadow: false });
+    box(mouse, 1.2, 0.8, 4.7, -4.7, 1.95, 0.45, material.charcoal, { rz: -0.28, outline: false });
+    const rgbStrip = box(mouse, 0.72, 0.72, 5.4, 0, 1.52, -3.55, new THREE.MeshBasicMaterial({ color: 0x22ff44, toneMapped: false }), { outline: false, castShadow: false });
+    rgbStrip.userData.keepReadable = true;
+    const mouseMark = plane(mouse, 4.0, 4.0, 0, 3.83, 0.65, razerMarkMaterial, [-Math.PI / 2, 0, 0]);
+    mouseMark.userData.keepReadable = true;
+    const underglow = new THREE.Mesh(
+      new THREE.CircleGeometry(5.2, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0x22ff44,
+        transparent: true,
+        opacity: 0.14,
+        depthWrite: false,
+        toneMapped: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    underglow.rotation.x = -Math.PI / 2;
+    underglow.position.set(0, 0.1, 0.3);
+    mouse.add(underglow);
+    tagDevice(mouse, "mouse", [40, 77.65, 12]);
+
+    // Windows Host as a 14-inch silver YOGA laptop opened to about 105 degrees.
+    const windows = new THREE.Group();
+    windows.name = "windows-host";
+    windows.position.set(112, 66, -4);
+    windows.rotation.y = -0.31;
+    world.add(windows);
+    addContactShadow(windows, 35, 25, 0, 0.02, 0, 0.3);
+    const yogaBase = roundedBox(windows, 31, 1.1, 21, 0.62, 0, 0.55, 0, material.aluminum, { edgeColor: 0x475569, edgeOpacity: 0.18 });
+    yogaBase.name = "yoga-base";
+    roundedBox(windows, 27.2, 0.18, 10.4, 0.22, 0, 1.15, -1.2, material.charcoal, { outline: false }).name = "yoga-keyboard-well";
+    const yogaKeyGeometry = new THREE.BoxGeometry(1.62, 0.22, 1.38);
+    const yogaKeys = new THREE.InstancedMesh(yogaKeyGeometry, material.keycapCream, 54);
+    let yogaKeyIndex = 0;
+    const yogaKeyMatrix = new THREE.Matrix4();
+    for (let row = 0; row < 6; row += 1) {
+      for (let col = 0; col < 9; col += 1) {
+        yogaKeyMatrix.setPosition(-8.2 + col * 2.05, 1.3, -6.9 + row * 1.88);
+        yogaKeys.setMatrixAt(yogaKeyIndex, yogaKeyMatrix);
+        yogaKeyIndex += 1;
+      }
+    }
+    yogaKeys.instanceMatrix.needsUpdate = true;
+    windows.add(yogaKeys);
+    roundedBox(windows, 9.4, 0.12, 5.5, 0.42, 0, 1.16, 6.55, material.glass, { outline: false, castShadow: false }).name = "yoga-trackpad";
+    cylinder(windows, 0.62, 0.62, 28.5, 16, 0, 1.1, -10.35, material.charcoal, { rz: Math.PI / 2, outline: false }).name = "yoga-hinge";
+    cylinder(windows, 1.14, 1.14, 1.25, 14, -12.5, 1.22, -10.35, material.charcoal, { rz: Math.PI / 2, outline: false }).name = "yoga-hinge-barrel-l";
+    cylinder(windows, 1.14, 1.14, 1.25, 14, 12.5, 1.22, -10.35, material.charcoal, { rz: Math.PI / 2, outline: false }).name = "yoga-hinge-barrel-r";
+    const yogaBadgeCanvas = document.createElement("canvas");
+    yogaBadgeCanvas.width = 256;
+    yogaBadgeCanvas.height = 64;
+    const yogaBadgeContext = yogaBadgeCanvas.getContext("2d");
+    yogaBadgeContext.fillStyle = "rgba(0,0,0,0)";
+    yogaBadgeContext.fillRect(0, 0, 256, 64);
+    yogaBadgeContext.fillStyle = "#31353a";
+    yogaBadgeContext.font = "700 34px Helvetica Neue, Arial, sans-serif";
+    yogaBadgeContext.textAlign = "center";
+    yogaBadgeContext.fillText("YOGA", 128, 43);
+    plane(windows, 5.8, 1.25, 0, 1.17, 10.56, new THREE.MeshBasicMaterial({
+      map: finalizeCanvasTexture(yogaBadgeCanvas),
+      transparent: true,
+      toneMapped: false
+    }), [0, 0, 0]).name = "yoga-wordmark";
+    const yogaLid = new THREE.Group();
+    yogaLid.position.set(0, 1.16, -10.35);
+    yogaLid.rotation.x = -0.262;
+    windows.add(yogaLid);
+    roundedBox(yogaLid, 31, 20.8, 0.74, 0.4, 0, 10.4, -0.05, material.aluminum, { edgeColor: 0x475569, edgeOpacity: 0.16 }).name = "yoga-lid";
+    box(yogaLid, 28.9, 18.0, 0.12, 0, 10.6, 0.36, material.windowsScreen, { outline: false }).name = "yoga-screen";
+    box(yogaLid, 28.9, 1.45, 0.16, 0, 1.28, 0.42, material.black, { outline: false, castShadow: false }).name = "yoga-chin";
+    plane(yogaLid, 7.5, 0.95, 0, 10.95, -0.44, new THREE.MeshBasicMaterial({ color: 0xd7dde3, transparent: true, opacity: 0.74, toneMapped: false }), [0, Math.PI, 0]);
+    tagDevice(windows, "windows", [109.6, 79.2, -17.2]);
+
+    // BRATECK clamp arm lives on the side table and uses a closed pivot hierarchy.
+    const armRoot = new THREE.Group();
+    armRoot.name = "brateck-clamp-arm";
+    armRoot.position.set(128, 66, -22);
+    stand.add(armRoot);
+    const armClamp = box(armRoot, 7.2, 7.4, 5.2, 0, 3.7, 0, material.black, { edgeColor: 0x30353b, edgeOpacity: 0.18 });
+    armClamp.name = "arm-clamp";
+    box(armRoot, 8.8, 1.1, 6.4, 0, 7.45, 0, material.black, { outline: false }).name = "arm-clamp-jaw";
+    box(armRoot, 1.8, 4.7, 1.8, 0, 8.0, 0, material.black, { outline: false }).name = "arm-clamp-throat";
+    const armPost = cylinder(armRoot, 1.5, 1.7, 38, 14, 0, 28.3, 0, material.black, { edgeColor: 0x30353b, edgeOpacity: 0.18 });
+    armPost.name = "arm-post";
+    for (const y of [15, 28, 41]) {
+      torus(armRoot, 1.78, 0.34, 0, y, 0, material.black, { rx: Math.PI / 2, outline: false, castShadow: false });
+    }
+    const armShoulder = new THREE.Group();
+    armShoulder.name = "arm-shoulder-pivot";
+    armShoulder.position.set(0, 45.5, 0);
+    armShoulder.rotation.z = -0.66;
+    armRoot.add(armShoulder);
+    sphere(armShoulder, 2.25, 0, 0, 0, material.black, { segments: 14, rings: 10, outline: false });
+    const armSeg1 = roundedBox(armShoulder, 4.2, 34, 4.0, 0.9, 0, 17, 0, material.black, { edgeColor: 0x343a42, edgeOpacity: 0.16 });
+    armSeg1.name = "arm-seg1";
+    box(armShoulder, 2.0, 20, 2.3, 0, 17, 1.2, material.charcoal, { outline: false }).name = "arm-gas-spring";
+    const armLabelMaterial = (() => {
+      const labelCanvas = document.createElement("canvas");
+      labelCanvas.width = 512;
+      labelCanvas.height = 128;
+      const labelContext = labelCanvas.getContext("2d");
+      labelContext.clearRect(0, 0, 512, 128);
+      labelContext.fillStyle = "rgba(226,230,234,0.8)";
+      labelContext.font = "700 34px Helvetica Neue, Arial, sans-serif";
+      labelContext.textAlign = "center";
+      labelContext.fillText("BRATECK", 256, 78);
+      return new THREE.MeshBasicMaterial({
+        map: finalizeCanvasTexture(labelCanvas),
+        transparent: true,
+        toneMapped: false
+      });
+    })();
+    plane(armShoulder, 15, 3.6, 0, 16.5, 2.03, armLabelMaterial, [0, 0, 0]);
+    const armElbow = new THREE.Group();
+    armElbow.name = "arm-elbow-pivot";
+    armElbow.position.set(0, 34, 0);
+    armShoulder.add(armElbow);
+    sphere(armElbow, 2.35, 0, 0, 0, material.black, { segments: 14, rings: 10, outline: false }).name = "arm-elbow";
+    armElbow.rotation.z = 2.76;
+    const armSeg2 = roundedBox(armElbow, 3.7, 22, 3.6, 0.8, 0, 11, 0, material.black, { edgeColor: 0x343a42, edgeOpacity: 0.16 });
+    armSeg2.name = "arm-seg2";
+    const armWrist = new THREE.Group();
+    armWrist.name = "arm-wrist-pivot";
+    armWrist.position.set(0, 22, 0);
+    armElbow.add(armWrist);
+    sphere(armWrist, 2.05, 0, 0, 0, material.black, { segments: 14, rings: 10, outline: false }).name = "arm-wrist";
+    armWrist.rotation.z = -2.22;
+    const armHead = roundedBox(armWrist, 10.6, 12.8, 1.25, 0.42, 0, 6.3, 0, material.black, { edgeColor: 0x343a42, edgeOpacity: 0.16 });
+    armHead.name = "arm-head";
+    for (const x of [-3.6, 3.6]) {
+      for (const y of [2.8, 9.8]) {
+        cylinder(armWrist, 0.48, 0.48, 0.34, 12, x, y, 0.76, material.gray, { rx: Math.PI / 2, outline: false, castShadow: false });
+      }
+    }
+    box(armWrist, 1.15, 6.4, 2.2, 5.9, 6.4, 0, material.black, { outline: false }).name = "arm-jaw";
+    const wireCoil = new THREE.Group();
+    wireCoil.name = "wire-coil";
+    wireCoil.position.set(112, 66.2, -20.0);
+    stand.add(wireCoil);
+    for (let index = 0; index < 5; index += 1) {
+      torus(wireCoil, 4.1 + index * 0.16, 0.38, 0, index * 0.55, 0, material.black, { rx: Math.PI / 2, outline: false, castShadow: false });
+    }
+
+    // Router on the floor beneath the desk with compact antennas and LEDs.
+    const router = new THREE.Group();
+    router.name = "under-desk-router";
+    router.position.set(-8, 5.8, -22);
+    world.add(router);
+    roundedBox(router, 27, 5.2, 14, 1, 0, 0, 0, material.charcoal, { edgeColor: 0x1e293b, edgeOpacity: 0.26 });
+    box(router, 22, 2.8, 0.7, 0, 0.2, 7.3, material.black, { outline: false });
+    for (const x of [-8.2, -5.7, -3.2]) {
+      cylinder(router, 0.4, 0.4, 0.24, 9, x, 0.15, 7.75, x === -8.2 ? material.ledBlue : material.ledGreen, { rx: Math.PI / 2, outline: false, castShadow: false });
+    }
+    for (const x of [-9.2, 9.2]) {
+      cylinder(router, 0.7, 0.9, 12, 8, x, 8.1, -3.3, material.black, { rz: x < 0 ? 0.16 : -0.16, edgeColor: 0x1e293b, edgeOpacity: 0.22 });
+      sphere(router, 0.82, x + (x < 0 ? -0.95 : 0.95), 14.2, -3.3, material.black, { segments: 8, rings: 6, edgeOpacity: 0.14 });
+    }
+    tagDevice(router, "router", [-8, 10, -15]);
+
+    // Switched AC power strip on the right stand lower shelf.
+    const power = new THREE.Group();
+    power.name = "right-power-strip";
+    power.position.set(112, 16.7, 18);
+    world.add(power);
+    box(power, 32, 3.6, 8, 0, 0, 0, material.white, { edgeColor: 0x475569, edgeOpacity: 0.2 });
+    for (let i = 0; i < 5; i += 1) {
+      cylinder(power, 1.25, 1.25, 0.25, 14, -10.8 + i * 4.55, 1.9, 0, material.gray, { outline: false, castShadow: false });
+      box(power, 0.42, 0.26, 0.45, -10.8 + i * 4.55, 2.05, 0, material.black, { outline: false, castShadow: false });
+    }
+    box(power, 2.2, 2.1, 1.2, 13.2, 0.4, 0, material.ledAmber, { outline: false, castShadow: false });
+    cylinder(power, 0.42, 0.42, 0.2, 9, 13.2, 0.4, 0.7, material.white, { rx: Math.PI / 2, outline: false, castShadow: false });
+    roundedBox(stand, 7.8, 4.2, 5.6, 1.0, 103, 15.6, -18.5, material.white, { edgeColor: 0x7e858d, edgeOpacity: 0.18 });
+    roundedBox(stand, 7.8, 4.2, 5.6, 1.0, 118, 15.6, -20.0, material.white, { edgeColor: 0x7e858d, edgeOpacity: 0.18 });
+    for (const x of [103, 118]) {
+      box(stand, 0.5, 0.24, 2.8, x - 2.4, 17.78, -20.0, material.charcoal, { outline: false, castShadow: false });
+    }
+    tagDevice(power, "power", [112, 17.6, 22]);
+
+    // Tiffany swan lamp: mapped glass petals, leaded seams, sculpted bronze base and S-curve neck.
+    const tiffany = new THREE.Group();
+    tiffany.name = "tiffany-lamp";
+    tiffany.position.set(72, 75, -18);
+    world.add(tiffany);
+    const bronze = new THREE.MeshStandardMaterial({ color: 0x7a6242, roughness: 0.34, metalness: 0.8 });
+    const tiffanyCanvas = document.createElement("canvas");
+    tiffanyCanvas.width = 1024;
+    tiffanyCanvas.height = 512;
+    const tiffanyContext = tiffanyCanvas.getContext("2d");
+    const glassWash = tiffanyContext.createLinearGradient(0, 0, 0, 512);
+    glassWash.addColorStop(0, "#e8e4d6");
+    glassWash.addColorStop(0.45, "#fff1cf");
+    glassWash.addColorStop(1, "#d4ccb9");
+    tiffanyContext.fillStyle = glassWash;
+    tiffanyContext.fillRect(0, 0, 1024, 512);
+    for (let index = 0; index < 2400; index += 1) {
+      const x = (index * 137) % 1024;
+      const y = (index * 83) % 512;
+      tiffanyContext.strokeStyle = index % 3 ? "rgba(255,255,245,0.09)" : "rgba(112,89,59,0.08)";
+      tiffanyContext.lineWidth = 1;
+      tiffanyContext.beginPath();
+      tiffanyContext.moveTo(x, y);
+      tiffanyContext.bezierCurveTo(x + 18, y - 7, x + 33, y + 10, x + 59, y + 1);
+      tiffanyContext.stroke();
+    }
+    const warmCore = tiffanyContext.createRadialGradient(512, 358, 8, 512, 358, 360);
+    warmCore.addColorStop(0, "rgba(255,225,142,0.95)");
+    warmCore.addColorStop(0.32, "rgba(255,188,93,0.56)");
+    warmCore.addColorStop(1, "rgba(255,174,70,0)");
+    tiffanyContext.fillStyle = warmCore;
+    tiffanyContext.fillRect(0, 0, 1024, 512);
+    tiffanyContext.strokeStyle = "rgba(73,55,36,0.84)";
+    tiffanyContext.lineWidth = 8;
+    for (let petal = 0; petal < 16; petal += 1) {
+      const x = (petal / 16) * 1024;
+      tiffanyContext.beginPath();
+      tiffanyContext.moveTo(x, 0);
+      tiffanyContext.bezierCurveTo(x + 42, 142, x - 42, 314, x + 18, 512);
+      tiffanyContext.stroke();
+    }
+    for (let row = 1; row < 5; row += 1) {
+      tiffanyContext.strokeStyle = row % 2 ? "rgba(105,76,42,0.56)" : "rgba(238,221,183,0.36)";
+      tiffanyContext.lineWidth = row % 2 ? 4 : 2;
+      tiffanyContext.beginPath();
+      tiffanyContext.moveTo(0, row * 102);
+      for (let x = 0; x <= 1024; x += 26) {
+        tiffanyContext.lineTo(x, row * 102 + Math.sin(x * 0.035 + row) * 12);
+      }
+      tiffanyContext.stroke();
+    }
+    const tiffanyTexture = finalizeCanvasTexture(tiffanyCanvas);
+    const tiffanyGlass = new THREE.MeshPhysicalMaterial({
+      color: 0xd8c7a4,
+      map: tiffanyTexture,
+      emissiveMap: tiffanyTexture,
+      emissive: 0xffad66,
+      emissiveIntensity: 0.82,
+      roughness: 0.28,
+      metalness: 0.04,
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.25,
+      side: THREE.DoubleSide
+    });
+    addContactShadow(tiffany, 23, 23, 0, 0.02, 0, 0.36);
+
+    const lathePart = (points, segments, sourceMaterial, name) => {
+      const mesh = new THREE.Mesh(new THREE.LatheGeometry(points, segments), sourceMaterial);
+      mesh.name = name;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      registerPhysicalMesh(mesh);
+      tiffany.add(mesh);
+      addEdges(mesh, 0x3a2e20, 0.16);
+      return mesh;
+    };
+    lathePart([
+      new THREE.Vector2(0.2, 0.0),
+      new THREE.Vector2(6.6, 0.0),
+      new THREE.Vector2(7.1, 1.1),
+      new THREE.Vector2(5.9, 2.0),
+      new THREE.Vector2(6.1, 2.9),
+      new THREE.Vector2(4.9, 3.8),
+      new THREE.Vector2(3.7, 4.2),
+      new THREE.Vector2(0.2, 4.2)
+    ], 32, bronze, "swan-lotus-base");
+    for (let petal = 0; petal < 18; petal += 1) {
+      const angle = (petal / 18) * Math.PI * 2;
+      const petalMesh = sphere(tiffany, 1.15, Math.cos(angle) * 5.3, 2.55, Math.sin(angle) * 5.3, bronze, {
+        segments: 10,
+        rings: 7,
+        sx: 0.75,
+        sy: 0.45,
+        sz: 1.55,
+        outline: false
+      });
+      petalMesh.rotation.y = -angle;
+      petalMesh.rotation.z = 0.18;
+    }
+    const swanBody = sphere(tiffany, 4.1, 0, 8.1, 0.2, bronze, {
+      segments: 20,
+      rings: 14,
+      sx: 1.0,
+      sy: 0.52,
+      sz: 1.55,
+      edgeColor: 0x3a2e20,
+      edgeOpacity: 0.14
+    });
+    swanBody.rotation.x = -0.1;
+    for (const side of [-1, 1]) {
+      const wingCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 1.3, 8.0, -1.1),
+        new THREE.Vector3(side * 3.0, 10.0, 0.2),
+        new THREE.Vector3(side * 2.7, 12.0, 2.0),
+        new THREE.Vector3(side * 1.5, 10.7, 3.1)
+      ]);
+      const wing = new THREE.Mesh(new THREE.TubeGeometry(wingCurve, 26, 0.48, 7, false), bronze);
+      wing.name = "swan-wing-feather";
+      registerPhysicalMesh(wing);
+      tiffany.add(wing);
+    }
+    const swanNeckCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 9.1, 0.3),
+      new THREE.Vector3(-1.1, 14.2, -0.5),
+      new THREE.Vector3(-3.9, 20.1, -0.6),
+      new THREE.Vector3(-2.6, 25.0, -0.2),
+      new THREE.Vector3(1.0, 26.3, 0.0),
+      new THREE.Vector3(3.7, 25.6, 0.1)
+    ]);
+    const swanNeck = new THREE.Mesh(
+      new THREE.TubeGeometry(swanNeckCurve, 42, 0.78, 10, false),
+      bronze
+    );
+    swanNeck.name = "swan-s-neck";
+    swanNeck.castShadow = true;
+    registerPhysicalMesh(swanNeck);
+    tiffany.add(swanNeck);
+    sphere(tiffany, 1.55, 3.9, 25.7, 0.12, bronze, {
+      segments: 12,
+      rings: 8,
+      sx: 1.25,
+      sy: 0.78,
+      outline: false
+    });
+    for (let feather = 0; feather < 7; feather += 1) {
+      sphere(tiffany, 1.12, -1.3 + feather * 0.62, 10.3 + Math.sin(feather * 0.55) * 0.8, 1.5, bronze, {
+        segments: 9,
+        rings: 6,
+        sx: 0.44,
+        sy: 0.34,
+        sz: 1.35,
+        outline: false
+      });
+    }
+    cylinder(tiffany, 0.74, 0.95, 4.7, 12, 3.7, 23.4, 0.1, bronze, { outline: false });
+
+    const shadeProfile = [
+      new THREE.Vector2(14.4, 23.8),
+      new THREE.Vector2(13.8, 25.0),
+      new THREE.Vector2(12.4, 27.6),
+      new THREE.Vector2(10.2, 31.2),
+      new THREE.Vector2(8.0, 35.4),
+      new THREE.Vector2(6.5, 39.2),
+      new THREE.Vector2(7.0, 42.2),
+      new THREE.Vector2(7.8, 44.2)
+    ];
+    const shadeGeometry = new THREE.LatheGeometry(shadeProfile, 16);
+    const shadePositions = shadeGeometry.attributes.position;
+    for (let index = 0; index < shadePositions.count; index += 1) {
+      const x = shadePositions.getX(index);
+      const y = shadePositions.getY(index);
+      const z = shadePositions.getZ(index);
+      if (y < 25.2 && (Math.abs(x) + Math.abs(z)) > 0.1) {
+        const angle = Math.atan2(z, x);
+        const radius = Math.hypot(x, z);
+        const scallop = 1 + Math.sin(angle * 8 + 0.2) * 0.07;
+        shadePositions.setX(index, x * scallop);
+        shadePositions.setZ(index, z * scallop);
+        shadePositions.setY(index, y + Math.cos(angle * 8) * 0.55);
+      }
+    }
+    shadeGeometry.computeVertexNormals();
+    const shade = new THREE.Mesh(shadeGeometry, tiffanyGlass);
+    shade.name = "tiffany-petal-shade";
+    shade.castShadow = true;
+    shade.receiveShadow = true;
+    registerPhysicalMesh(shade);
+    tiffany.add(shade);
+    const shadeRibPoints = shadeProfile.map((point) => new THREE.Vector3(point.x, point.y, 0));
+    for (let rib = 0; rib < 16; rib += 1) {
+      const angle = (rib / 16) * Math.PI * 2;
+      const ribCurve = new THREE.CatmullRomCurve3(shadeRibPoints.map((point) => new THREE.Vector3(
+        Math.cos(angle) * point.x,
+        point.y,
+        Math.sin(angle) * point.x
+      )));
+      const ribMesh = new THREE.Mesh(new THREE.TubeGeometry(ribCurve, 28, 0.23, 5, false), bronze);
+      ribMesh.name = "tiffany-lead-rib";
+      registerPhysicalMesh(ribMesh);
+      tiffany.add(ribMesh);
+    }
+    const lowerRing = new THREE.Mesh(new THREE.TorusGeometry(14.4, 0.40, 6, 64), bronze);
+    lowerRing.rotation.x = Math.PI / 2;
+    lowerRing.position.y = 23.8;
+    registerPhysicalMesh(lowerRing);
+    tiffany.add(lowerRing);
+    const crownRing = new THREE.Mesh(new THREE.TorusGeometry(7.8, 0.34, 6, 48), bronze);
+    crownRing.rotation.x = Math.PI / 2;
+    crownRing.position.y = 44.2;
+    registerPhysicalMesh(crownRing);
+    tiffany.add(crownRing);
+    sphere(tiffany, 0.82, 0, 45.35, 0, bronze, { segments: 12, rings: 8, outline: false });
+    const lampCore = new THREE.PointLight(0xffc978, 28, 80, 2);
+    lampCore.position.set(0, 31.5, 0);
+    tiffany.add(lampCore);
+
+    // Ergonomic mesh chair in the near-left foreground, clear of every device focus ray.
+    const chairTextureCanvas = document.createElement("canvas");
+    chairTextureCanvas.width = 512;
+    chairTextureCanvas.height = 512;
+    const chairContext = chairTextureCanvas.getContext("2d");
+    chairContext.fillStyle = "#111315";
+    chairContext.fillRect(0, 0, 512, 512);
+    chairContext.strokeStyle = "rgba(104,112,118,0.42)";
+    chairContext.lineWidth = 2;
+    for (let grid = -12; grid < 28; grid += 1) {
+      chairContext.beginPath();
+      chairContext.moveTo(grid * 24, 0);
+      chairContext.lineTo(grid * 24 + 512, 512);
+      chairContext.stroke();
+      chairContext.beginPath();
+      chairContext.moveTo(grid * 24, 512);
+      chairContext.lineTo(grid * 24 + 512, 0);
+      chairContext.stroke();
+    }
+    const chairMeshMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: finalizeCanvasTexture(chairTextureCanvas, [1.2, 2.1]),
+      roughness: 0.92,
+      metalness: 0.04,
+      transparent: true,
+      opacity: 0.93,
+      side: THREE.DoubleSide
+    });
+    const chair = new THREE.Group();
+    chair.name = "foreground-ergonomic-chair";
+    chair.position.set(-110, 0, 68);
+    chair.rotation.y = 0.65;
+    world.add(chair);
+    addContactShadow(chair, 68, 68, 0, 0.04, 2, 0.38);
+    for (let leg = 0; leg < 5; leg += 1) {
+      const angle = (leg / 5) * Math.PI * 2;
+      const legMesh = box(chair, 4.1, 1.4, 25, Math.sin(angle) * 10, 4.0, Math.cos(angle) * 10, material.black, {
+        ry: angle,
+        edgeColor: 0x252a2f,
+        edgeOpacity: 0.24
+      });
+      legMesh.name = "chair-caster-leg";
+      sphere(chair, 1.9, Math.sin(angle) * 23, 2.0, Math.cos(angle) * 23, material.rubber, {
+        segments: 12,
+        rings: 8,
+        sy: 0.7,
+        outline: false
+      });
+    }
+    cylinder(chair, 2.1, 2.5, 13, 16, 0, 10.2, 0, material.charcoal, { edgeColor: 0x34393f, edgeOpacity: 0.2 });
+    cylinder(chair, 1.7, 2.0, 7, 16, 0, 18.0, 0, material.steelBlack, { outline: false });
+    roundedBox(chair, 31, 4.8, 27, 3.8, 0, 23.6, 0, material.rubber, { edgeColor: 0x3b4147, edgeOpacity: 0.17 });
+    roundedBox(chair, 6.2, 2.8, 15, 0.9, 0, 20.6, -6.5, material.black, { outline: false });
+    roundedBox(chair, 6.2, 24, 2.8, 0.9, 0, 32.5, -13.6, material.black, { rx: 0.08, outline: false });
+    roundedBox(chair, 30, 57, 3.2, 4.5, 0, 56.0, -12.8, chairMeshMaterial, {
+      rx: 0.12,
+      edgeColor: 0x636b71,
+      edgeOpacity: 0.24
+    }).name = "chair-mesh-back";
+    roundedBox(chair, 5.2, 7.5, 2.2, 0.7, 0, 84.5, -15.2, material.black, { rx: 0.06, outline: false });
+    roundedBox(chair, 19, 9.5, 4.5, 3.4, 0, 88.5, -15.0, chairMeshMaterial, {
+      rx: -0.08,
+      edgeColor: 0x636b71,
+      edgeOpacity: 0.22
+    }).name = "chair-headrest";
+    for (const side of [-1, 1]) {
+      const armCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 15.5, 26, 0),
+        new THREE.Vector3(side * 20.5, 36, 0.5),
+        new THREE.Vector3(side * 20.8, 40, 10),
+        new THREE.Vector3(side * 18.2, 39.6, 18)
+      ]);
+      const armMesh = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 24, 1.15, 8, false), material.black);
+      armMesh.name = "chair-arm";
+      registerPhysicalMesh(armMesh);
+      chair.add(armMesh);
+      roundedBox(chair, 8.5, 1.6, 24, 2.4, side * 20.2, 41.0, 9.6, material.rubber, {
+        outline: false
+      });
+    }
+
+    // Cable paths. Every route has physical climb/drop segments and converges naturally at the dock.
+    const cableDefinitions = {
+      1: {
+        points: [
+          [-33.0, 87.5, -2.0], [-39.0, 87.2, -6.0], [-40.0, 83.0, -13.0], [-20.0, 82.0, -22.0],
+          [10.0, 80.0, -23.0], [24.0, 79.0, -16.5], [29.0, 78.5, -14.0]
+        ]
+      },
+      2: {
+        points: [
+          [31.0, 78.5, -14.0], [36.0, 77.5, -4.0], [34.0, 77.0, 6.0],
+          [20.0, 76.8, 12.0], [2.0, 76.2, 15.5], [-10.0, 76.0, 16.5]
+        ]
+      },
+      3: {
+        points: [
+          [30.0, 78.8, -18.0], [50.0, 77.5, -22.0], [70.0, 76.5, -22.0],
+          [90.0, 76.0, -16.0], [99.0, 73.0, -11.0], [95.5, 69.5, -8.5], [97.0, 68.35, -7.0]
+        ]
+      },
+      4: {
+        points: [
+          [28.0, 77.0, -23.0], [28.0, 86.0, -30.0], [24.0, 95.0, -40.0],
+          [16.0, 100.0, -42.0], [6.0, 102.0, -42.0], [0.0, 102.5, -41.0]
+        ]
+      },
+      5: {
+        points: [
+          [31.0, 77.0, -19.0], [36.0, 86.0, -31.0], [33.0, 96.0, -42.0],
+          [28.0, 105.0, -43.0], [22.0, 113.0, -44.0], [16.0, 107.0, -43.0],
+          [18.0, 97.0, -42.0], [22.0, 86.0, -28.0], [27.0, 77.0, -8.0],
+          [32.0, 75.5, 4.0], [40.0, 75.5, 16.0]
+        ]
+      },
+      6: {
+        points: [
+          [-5.0, 8.0, -18.0], [-8.0, 18.0, -25.0], [-8.0, 45.0, -28.0],
+          [-3.0, 68.0, -27.0], [10.0, 76.5, -24.0], [23.0, 78.2, -18.0], [29.0, 78.3, -14.0]
+        ]
+      },
+      7: {
+        points: [
+          [24.0, 106.5, -43.5], [32.0, 92.0, -43.0], [44.0, 77.5, -36.5],
+          [72.0, 76.0, -34.5], [90.0, 74.5, -27.5], [94.5, 70.0, -17.0],
+          [95.0, 68.0, -6.5]
+        ]
+      },
+      8: {
+        points: [
+          [118.0, 17.6, 18.0], [126.0, 26.0, 24.0], [132.0, 52.0, 14.0],
+          [132.0, 72.0, 0.0], [120.0, 76.0, -8.0], [100.0, 76.5, -18.0],
+          [70.0, 77.5, -24.0], [45.0, 78.5, -19.0], [36.0, 78.5, -17.0]
+        ]
+      }
+    };
+
+    const particleGeometry = new THREE.SphereGeometry(1.18, 8, 6);
+
+    function buildCable(id) {
+      const definition = cableDefinitions[id];
+      const curve = new THREE.CatmullRomCurve3(
+        definition.points.map((point) => new THREE.Vector3(point[0], point[1], point[2])),
+        false,
+        "catmullrom",
+        0.42
+      );
+      const power = cableData[id].kind === "power";
+      const physicalColor = 0x1e2229;
+      const signalColor = power ? 0xd97706 : 0x38bdf8;
+      const brightColor = power ? 0xd97706 : 0x38bdf8;
+      const emissiveColor = power ? 0xb45309 : 0x2563eb;
+      const cableMaterial = new THREE.MeshStandardMaterial({
+        color: physicalColor,
+        emissive: 0x000000,
+        emissiveIntensity: 0,
+        roughness: 0.62,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: true
+      });
+      const geometry = new THREE.TubeGeometry(curve, 110, 0.46, 7, false);
+      const cableMesh = new THREE.Mesh(geometry, cableMaterial);
+      cableMesh.name = `cable-${id}`;
+      cableMesh.userData.cableId = String(id);
+      cableMesh.renderOrder = 2;
+      world.add(cableMesh);
+
+      const haloMaterial = new THREE.MeshBasicMaterial({
+        color: brightColor,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        toneMapped: false
+      });
+      const haloMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 110, 1.45, 6, false), haloMaterial);
+      haloMesh.name = `cable-halo-${id}`;
+      haloMesh.userData.cableId = String(id);
+      haloMesh.renderOrder = 3;
+      world.add(haloMesh);
+
+      const hitMaterial = new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        colorWrite: false,
+        depthWrite: false
+      });
+      const hitMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 110, 2.25, 6, false), hitMaterial);
+      hitMesh.name = `cable-hit-${id}`;
+      hitMesh.userData.cableId = String(id);
+      hitMesh.renderOrder = 8;
+      world.add(hitMesh);
+      cableHitMeshes.push(hitMesh);
+
+      const particleMaterial = new THREE.MeshBasicMaterial({
+        color: brightColor,
+        transparent: true,
+        opacity: 0.96,
+        depthWrite: false,
+        toneMapped: false
+      });
+      const particles = [];
+      for (let index = 0; index < 6; index += 1) {
+        const particle = new THREE.Mesh(particleGeometry, particleMaterial);
+        particle.name = `cable-${id}-particle-${index}`;
+        particle.userData.cableId = String(id);
+        particle.visible = false;
+        particle.renderOrder = 7;
+        world.add(particle);
+        particles.push(particle);
+        particleMeshes.push(particle);
+      }
+
+      const cable = {
+        id,
+        curve,
+        mesh: cableMesh,
+        halo: haloMesh,
+        hit: hitMesh,
+        particles,
+        baseOpacity: 0.85,
+        physicalColor,
+        signalColor,
+        emissiveColor,
+        hovered: false
+      };
+      cables.push(cable);
+      cableMeshes.push(cableMesh);
+      return cable;
+    }
+
+    for (let id = 1; id <= 8; id += 1) buildCable(id);
+
+    // Device hover and selection outlines use a crisp projected-wire bound.
+    function boundsHelper(color) {
+      const helper = new THREE.Box3Helper(new THREE.Box3(), color);
+      helper.material.transparent = true;
+      helper.material.opacity = 0.96;
+      helper.material.depthTest = false;
+      helper.material.toneMapped = false;
+      helper.renderOrder = 20;
+      helper.visible = false;
+      scene.add(helper);
+      return helper;
+    }
+
+    const hoverHelper = boundsHelper(0xea580c);
+    const selectionHelper = boundsHelper(0xea580c);
+    selectionHelper.material.opacity = 0.82;
+
+    let currentMode = "physical";
+    let selectedCableId = null;
+    let selectedDeviceId = null;
+    let hoveredCableId = null;
+    let hoveredDeviceId = null;
+    let pointerDown = null;
+    let presetAnimation = null;
+    let currentPreset = "isometric";
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+
+    const cameraPresets = {
+      isometric: {
+        position: new THREE.Vector3(216, 186, 260),
+        target: new THREE.Vector3(12, 66, -5)
+      },
+      top: {
+        position: new THREE.Vector3(16, 345, 2),
+        target: new THREE.Vector3(10, 58, -5)
+      },
+      front: {
+        position: new THREE.Vector3(12, 110, 318),
+        target: new THREE.Vector3(12, 63, -9)
+      },
+      under: {
+        position: new THREE.Vector3(132, 28, 170),
+        target: new THREE.Vector3(22, 58, -15)
+      }
+    };
+
+    function easeInOutCubic(value) {
+      return value < 0.5 ? 4 * value * value * value : 1 - Math.pow(-2 * value + 2, 3) / 2;
+    }
+
+    function cancelPresetAnimation() {
+      if (!presetAnimation) return;
+      presetAnimation.cancelled = true;
+      presetAnimation = null;
+      for (const button of document.querySelectorAll("[data-preset]")) {
+        button.setAttribute("aria-pressed", "false");
+      }
+      currentPreset = null;
+    }
+
+    function animatePreset(name) {
+      const preset = cameraPresets[name];
+      if (!preset) return;
+      cancelPresetAnimation();
+      currentPreset = name;
+      for (const button of document.querySelectorAll("[data-preset]")) {
+        button.setAttribute("aria-pressed", button.dataset.preset === name ? "true" : "false");
+      }
+      presetAnimation = {
+        start: performance.now(),
+        duration: name === "under" ? 980 : 840,
+        fromPosition: camera.position.clone(),
+        fromTarget: controls.target.clone(),
+        toPosition: preset.position.clone(),
+        toTarget: preset.target.clone(),
+        cancelled: false
+      };
+    }
+
+    function updatePresetAnimation(now) {
+      if (!presetAnimation) return;
+      const progress = Math.min(1, (now - presetAnimation.start) / presetAnimation.duration);
+      const eased = easeInOutCubic(progress);
+      camera.position.lerpVectors(presetAnimation.fromPosition, presetAnimation.toPosition, eased);
+      controls.target.lerpVectors(presetAnimation.fromTarget, presetAnimation.toTarget, eased);
+      if (progress >= 1) {
+        presetAnimation = null;
+        controls.update();
+      }
+    }
+
+    const modeCopy = {
+      physical: {
+        index: "A",
+        heading: "Physical CAD",
+        description: "Solid furniture and hardware",
+        note: "Physical 3D / click any device to inspect"
+      },
+      signal: {
+        index: "B",
+        heading: "Virtual X-Ray",
+        description: "Ghost geometry and live spatial links",
+        note: "X-Ray / click a glowing cable or select #1–#8"
+      }
+    };
+
+    function applyMode(nextMode) {
+      currentMode = nextMode;
+      document.body.dataset.mode = nextMode;
+      for (const button of document.querySelectorAll("[data-mode-target]")) {
+        button.setAttribute("aria-pressed", button.dataset.modeTarget === nextMode ? "true" : "false");
+      }
+
+      const isSignal = nextMode === "signal";
+      for (const sourceMaterial of physicalMaterials) {
+        if (!sourceMaterial.userData.baseOpacityStored) {
+          sourceMaterial.userData.baseOpacity = sourceMaterial.opacity;
+          sourceMaterial.userData.baseTransparent = sourceMaterial.transparent;
+          sourceMaterial.userData.baseDepthWrite = sourceMaterial.depthWrite;
+          sourceMaterial.userData.baseOpacityStored = true;
+        }
+        sourceMaterial.transparent = isSignal ? true : sourceMaterial.userData.baseTransparent;
+        sourceMaterial.opacity = isSignal ? 0.15 : sourceMaterial.userData.baseOpacity;
+        sourceMaterial.depthWrite = isSignal ? false : sourceMaterial.userData.baseDepthWrite;
+        sourceMaterial.needsUpdate = true;
+      }
+      for (const line of physicalEdges) {
+        line.material.opacity = isSignal ? Math.min(0.52, (line.userData.baseOpacity || 0.4) * 1.1) : 0;
+        line.material.transparent = true;
+      }
+      for (const cable of cables) {
+        cable.mesh.material.color.setHex(isSignal ? cable.signalColor : cable.physicalColor);
+        cable.mesh.material.emissive.setHex(isSignal ? cable.emissiveColor : 0x000000);
+        cable.mesh.material.opacity = isSignal ? 1 : 0.85;
+        cable.mesh.material.depthWrite = !isSignal;
+        cable.mesh.material.emissiveIntensity = isSignal ? 1.35 : 0;
+        cable.mesh.material.roughness = isSignal ? 0.32 : 0.62;
+        cable.mesh.material.needsUpdate = true;
+        cable.halo.material.opacity = isSignal ? (cable.hovered ? 0.62 : (cable.id === selectedCableId ? 0.38 : 0.16)) : 0;
+        for (const particle of cable.particles) particle.visible = isSignal;
+      }
+      screenLine.visible = isSignal;
+      screenLineMaterial.opacity = isSignal ? 0.67 : 0;
+      for (const shadow of contactShadows) shadow.visible = !isSignal;
+      modeIndex.textContent = modeCopy[nextMode].index;
+      modeHeading.textContent = modeCopy[nextMode].heading;
+      modeDescription.textContent = modeCopy[nextMode].description;
+      renderNote.textContent = modeCopy[nextMode].note;
+      if (!isSignal) hideBoundsHelper(hoverHelper);
+      clearSelection(false);
+    }
+
+    function showBoundsHelper(helper, deviceId) {
+      const root = deviceRoots.get(deviceId);
+      if (!root) {
+        helper.visible = false;
+        return;
+      }
+      const box3 = new THREE.Box3().setFromObject(root);
+      helper.box.copy(box3);
+      helper.visible = true;
+    }
+
+    function hideBoundsHelper(helper) {
+      helper.visible = false;
+    }
+
+    function setCablePressed(id) {
+      for (const button of document.querySelectorAll("[data-cable-id]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.cableId === String(id)));
+      }
+    }
+
+    function showDrawerBase(kicker, title) {
+      detailDrawer.hidden = false;
+      drawerKicker.textContent = kicker;
+      drawerTitle.textContent = title;
+      clearSelectionButton.hidden = false;
+    }
+
+    function showEmptyState() {
+      const signal = currentMode === "signal";
+      detailDrawer.hidden = false;
+      drawerKicker.textContent = signal ? "Spatial signal" : "Physical object";
+      drawerTitle.textContent = signal ? "Select a cable" : "Select a device";
+      emptyPanel.hidden = false;
+      devicePanel.hidden = true;
+      cablePanel.hidden = true;
+      clearSelectionButton.hidden = true;
+      document.getElementById("empty-heading").textContent = signal ? "Select a cable (#1–#8)" : "Select a physical device";
+      document.getElementById("empty-copy").textContent = signal
+        ? "Click any glowing 3D link or use the numbered selector strip to inspect protocol and role."
+        : "Hover the 3D model, then click a device to inspect its spatial zone and links.";
+    }
+
+    function selectDevice(id) {
+      const data = deviceData[id];
+      if (!data) return;
+      selectedCableId = null;
+      selectedDeviceId = id;
+      setCablePressed(null);
+      hideBoundsHelper(hoverHelper);
+      showBoundsHelper(selectionHelper, id);
+      emptyPanel.hidden = true;
+      cablePanel.hidden = true;
+      devicePanel.hidden = false;
+      showDrawerBase("Physical device", data.name);
+      deviceName.textContent = data.name;
+      deviceZone.textContent = data.zone;
+      deviceRole.textContent = data.role;
+      deviceLinks.replaceChildren();
+      if (!data.links.length) {
+        const none = document.createElement("span");
+        none.className = "no-links";
+        none.textContent = "No direct data or power cable in this topology.";
+        deviceLinks.append(none);
+      } else {
+        for (const cableId of data.links) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "link-button";
+          button.dataset.cableId = String(cableId);
+          button.textContent = `#${cableId}  ${cableData[cableId].route}`;
+          button.addEventListener("click", () => {
+            applyMode("signal");
+            selectCable(cableId);
+          });
+          deviceLinks.append(button);
+        }
+      }
+      renderer.domElement.style.cursor = "pointer";
+    }
+
+    function selectCable(id) {
+      id = Number(id);
+      const data = cableData[id];
+      const cable = cables.find((item) => item.id === id);
+      if (!data || !cable) return;
+      selectedDeviceId = null;
+      selectedCableId = id;
+      hideBoundsHelper(hoverHelper);
+      hideBoundsHelper(selectionHelper);
+      setCablePressed(id);
+      for (const item of cables) {
+        item.halo.material.opacity = item.id === id ? 0.42 : (item.hovered ? 0.58 : 0.16);
+      }
+      emptyPanel.hidden = true;
+      devicePanel.hidden = true;
+      cablePanel.hidden = false;
+      showDrawerBase("Spatial link", `Cable #${id}`);
+      cableKind.classList.toggle("power", data.kind === "power");
+      cableKindText.textContent = data.kind === "power" ? "Power delivery" : "Data / video";
+      cableProtocol.textContent = data.protocol;
+      cableSpec.textContent = data.spec;
+      cableRoute.textContent = data.route;
+      cableRole.textContent = data.role;
+    }
+
+    function clearSelection(showEmpty = true) {
+      selectedCableId = null;
+      selectedDeviceId = null;
+      setCablePressed(null);
+      hideBoundsHelper(selectionHelper);
+      for (const cable of cables) {
+        cable.halo.material.opacity = currentMode === "signal" ? (cable.hovered ? 0.58 : 0.16) : 0;
+      }
+      if (showEmpty) showEmptyState();
+      else {
+        detailDrawer.hidden = true;
+        devicePanel.hidden = true;
+        cablePanel.hidden = true;
+        emptyPanel.hidden = false;
+      }
+    }
+
+    function updatePointerNdc(event) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+    }
+
+    function pickCable(event) {
+      updatePointerNdc(event);
+      const intersections = raycaster.intersectObjects(cableHitMeshes, false);
+      return intersections.length ? Number(intersections[0].object.userData.cableId) : null;
+    }
+
+    function pickDevice(event) {
+      updatePointerNdc(event);
+      const intersections = raycaster.intersectObjects(devicePickMeshes, false);
+      for (const hit of intersections) {
+        if (hit.object.userData.deviceId) return hit.object.userData.deviceId;
+      }
+      return null;
+    }
+
+    function updateHover(event) {
+      if (event.target !== renderer.domElement) return;
+      if (currentMode === "signal") {
+        const cableId = pickCable(event);
+        if (cableId === hoveredCableId) return;
+        for (const cable of cables) {
+          cable.hovered = cable.id === cableId;
+          cable.halo.material.opacity = cable.hovered ? 0.62 : (cable.id === selectedCableId ? 0.42 : 0.16);
+        }
+        hoveredCableId = cableId;
+        renderer.domElement.style.cursor = cableId ? "pointer" : "grab";
+        return;
+      }
+      const deviceId = pickDevice(event);
+      if (deviceId === hoveredDeviceId) return;
+      hoveredDeviceId = deviceId;
+      if (deviceId) showBoundsHelper(hoverHelper, deviceId);
+      else hideBoundsHelper(hoverHelper);
+      renderer.domElement.style.cursor = deviceId ? "pointer" : "grab";
+    }
+
+    renderer.domElement.addEventListener("pointerdown", (event) => {
+      cancelPresetAnimation();
+      pointerDown = { x: event.clientX, y: event.clientY, button: event.button };
+    });
+
+    renderer.domElement.addEventListener("pointermove", updateHover);
+
+    renderer.domElement.addEventListener("pointerup", (event) => {
+      if (!pointerDown) return;
+      const movement = Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y);
+      const wasPrimary = pointerDown.button === 0;
+      pointerDown = null;
+      if (!wasPrimary || movement > 4) return;
+      if (currentMode === "signal") {
+        const cableId = pickCable(event);
+        if (cableId) selectCable(cableId);
+      } else {
+        const deviceId = pickDevice(event);
+        if (deviceId) selectDevice(deviceId);
+      }
+    });
+
+    renderer.domElement.addEventListener("pointerleave", () => {
+      hoveredCableId = null;
+      hoveredDeviceId = null;
+      hideBoundsHelper(hoverHelper);
+      for (const cable of cables) {
+        cable.hovered = false;
+        cable.halo.material.opacity = currentMode === "signal" ? (cable.id === selectedCableId ? 0.42 : 0.16) : 0;
+      }
+      renderer.domElement.style.cursor = "grab";
+    });
+
+    renderer.domElement.addEventListener("wheel", cancelPresetAnimation, { passive: true });
+
+    for (const button of document.querySelectorAll("[data-mode-target]")) {
+      button.addEventListener("click", () => applyMode(button.dataset.modeTarget));
+    }
+
+    for (const button of document.querySelectorAll("[data-preset]")) {
+      button.addEventListener("click", () => animatePreset(button.dataset.preset));
+    }
+
+    for (const button of document.querySelectorAll("[data-cable-id]")) {
+      button.addEventListener("click", () => {
+        applyMode("signal");
+        selectCable(button.dataset.cableId);
+      });
+    }
+
+    clearSelectionButton.addEventListener("click", () => clearSelection(true));
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") clearSelection(true);
+      if (currentMode !== "signal") return;
+      const digit = Number(event.key);
+      if (digit >= 1 && digit <= 8) selectCable(digit);
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+    });
+
+    function projectWorldPoint(point) {
+      const projected = point.clone().project(camera);
+      const rect = renderer.domElement.getBoundingClientRect();
+      return {
+        id: null,
+        x: (projected.x * 0.5 + 0.5) * rect.width + rect.left,
+        y: (-projected.y * 0.5 + 0.5) * rect.height + rect.top,
+        z: projected.z,
+        visible: projected.z >= -1 && projected.z <= 1
+          && projected.x >= -1 && projected.x <= 1
+          && projected.y >= -1 && projected.y <= 1
+      };
+    }
+
+    function getCableScreenPoint(id) {
+      const cable = cables.find((item) => item.id === Number(id));
+      if (!cable) return null;
+      const point = cable.curve.getPointAt(cableData[id].preferredT);
+      const screen = projectWorldPoint(point);
+      return { id: String(id), ...screen };
+    }
+
+    function getDeviceScreenPoint(id) {
+      const point = deviceFocus.get(id);
+      if (!point) return null;
+      const screen = projectWorldPoint(point);
+      return { id, ...screen };
+    }
+
+    const sceneStats = {
+      loaded: false,
+      deviceCount: Object.keys(deviceData).length,
+      cableCount: cables.length,
+      particleCount: particleMeshes.length,
+      physicalMeshCount: physicalMeshes.length,
+      cableHitTargetCount: cableHitMeshes.length,
+      curvedMonitorSegments,
+      sceneObjectCount: 0,
+      renderer: renderer.info.render
+    };
+
+    window.__workspace3D = {
+      getMode: () => currentMode,
+      getCameraState: () => ({
+        position: camera.position.toArray(),
+        target: controls.target.toArray(),
+        distance: camera.position.distanceTo(controls.target),
+        polarAngle: controls.getPolarAngle(),
+        azimuthAngle: controls.getAzimuthalAngle(),
+        preset: currentPreset
+      }),
+      getCableScreenPoint,
+      getDeviceScreenPoint,
+      getSelectedCable: () => selectedCableId,
+      getSelectedDevice: () => selectedDeviceId,
+      __scene: scene,
+      getSceneStats: () => {
+        scene.traverse((object) => {
+          if (object.isObject3D) sceneStats.sceneObjectCount += 0;
+        });
+        sceneStats.loaded = document.body.dataset.ready === "true";
+        sceneStats.mode = currentMode;
+        sceneStats.sceneObjectCount = (() => {
+          let count = 0;
+          scene.traverse(() => { count += 1; });
+          return count;
+        })();
+        sceneStats.renderer = {
+          calls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+          points: renderer.info.render.points,
+          lines: renderer.info.render.lines
+        };
+        return JSON.parse(JSON.stringify(sceneStats));
+      }
+    };
+
+    const clock = new THREE.Clock();
+    let frameCounter = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      frameCounter += 1;
+      const elapsed = clock.getElapsedTime();
+      updatePresetAnimation(now);
+      controls.update();
+
+      if (currentMode === "signal") {
+        for (const cable of cables) {
+          for (let index = 0; index < cable.particles.length; index += 1) {
+            const cycle = 0.035 + (cable.id % 3) * 0.004;
+            const t = (elapsed * cycle + index / cable.particles.length + cable.id * 0.061) % 1;
+            const point = cable.curve.getPointAt(t);
+            cable.particles[index].position.copy(point);
+            const scale = cable.id === selectedCableId ? 1.25 : 0.92;
+            cable.particles[index].scale.setScalar(scale);
+          }
+        }
+        if (hoveredCableId) {
+          const hovered = cables.find((item) => item.id === hoveredCableId);
+          if (hovered) hovered.halo.material.opacity = 0.58 + Math.sin(elapsed * 7.5) * 0.07;
+        }
+      }
+
+      if (selectedDeviceId && selectionHelper.visible) {
+        const root = deviceRoots.get(selectedDeviceId);
+        if (root) selectionHelper.box.setFromObject(root);
+      }
+      if (hoveredDeviceId && hoverHelper.visible) {
+        const root = deviceRoots.get(hoveredDeviceId);
+        if (root) hoverHelper.box.setFromObject(root);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    showEmptyState();
+    applyMode("physical");
+    loadingPanel.hidden = true;
+    document.body.dataset.ready = "true";
+    sceneStats.loaded = true;
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

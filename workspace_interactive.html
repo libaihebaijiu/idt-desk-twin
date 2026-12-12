@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyber-Physical Workspace · Interactive Floorplan</title>
+  <style>
+    :root {
+      --paper: #FFFFFF;
+      --paper-soft: #F9FAFB;
+      --paper-mid: #F3F4F6;
+      --ink: #111827;
+      --muted: #6B7280;
+      --hairline: #E5E7EB;
+      --data: #334155;
+      --power: #B45309;
+      --virtual: #EA580C;
+      --radius: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    button:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--virtual);
+      outline-offset: 2px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .app-shell {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+    }
+
+    .topbar {
+      min-height: 92px;
+      padding: 18px 28px 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 28px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--paper);
+    }
+
+    .brand {
+      min-width: 0;
+    }
+
+    .brand-kicker {
+      margin: 0 0 7px;
+      color: var(--muted);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 1.45px;
+      text-transform: uppercase;
+    }
+
+    .brand h1 {
+      margin: 0;
+      color: var(--ink);
+      font-size: clamp(17px, 1.45vw, 22px);
+      font-weight: 750;
+      line-height: 1.08;
+      letter-spacing: 0.35px;
+    }
+
+    .brand p {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 450;
+      letter-spacing: 0.1px;
+    }
+
+    .mode-switch {
+      display: flex;
+      align-items: stretch;
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius);
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .mode-button {
+      appearance: none;
+      min-width: 225px;
+      padding: 10px 15px 9px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-rows: auto auto;
+      column-gap: 10px;
+      row-gap: 1px;
+      border: 0;
+      border-right: 1px solid var(--hairline);
+      background: var(--paper);
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      transition: none;
+    }
+
+    .mode-button:last-child {
+      border-right: 0;
+    }
+
+    .mode-button:hover {
+      background: var(--paper);
+    }
+
+    .mode-button[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .mode-button[aria-pressed="true"]:hover {
+      background: var(--ink);
+    }
+
+    .mode-index {
+      grid-row: 1 / 3;
+      align-self: center;
+      color: var(--virtual);
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+    }
+
+    .mode-button[aria-pressed="true"] .mode-index {
+      color: #FDBA74;
+    }
+
+    .mode-name {
+      font-size: 11.5px;
+      font-weight: 750;
+      line-height: 1.2;
+    }
+
+    .mode-sub {
+      font-size: 9.5px;
+      font-weight: 500;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+
+    .mode-button[aria-pressed="true"] .mode-sub {
+      color: #D1D5DB;
+    }
+
+    .control-strip {
+      min-height: 48px;
+      padding: 8px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--paper-soft);
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .control-label {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 750;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .filter-button,
+    .quick-button {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .filter-button {
+      min-height: 27px;
+      padding: 5px 11px;
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .filter-button:hover,
+    .quick-button:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .filter-button[aria-pressed="true"] {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .quick-strip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .quick-button {
+      width: 29px;
+      height: 27px;
+      padding: 0;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .quick-button[aria-pressed="true"] {
+      border-color: var(--virtual);
+      background: #FFF7ED;
+      color: var(--virtual);
+    }
+
+    .workspace-layout {
+      flex: 1;
+      min-height: 0;
+      padding: 14px 18px 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 14px;
+      background: var(--paper);
+    }
+
+    .plan-card {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .plan-heading {
+      min-height: 50px;
+      padding: 9px 14px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .plan-heading-copy {
+      min-width: 0;
+    }
+
+    .plan-eyebrow {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--muted);
+      font-size: 8.5px;
+      font-weight: 750;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .plan-heading h2 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1px;
+    }
+
+    .mini-legend {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      color: var(--muted);
+      font-size: 8.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 19px;
+      height: 0;
+      border-top: 2px solid var(--data);
+    }
+
+    .legend-swatch.power {
+      border-color: var(--power);
+    }
+
+    .legend-swatch.virtual {
+      border-top-style: dashed;
+      border-color: var(--virtual);
+    }
+
+    .svg-stage {
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--paper);
+    }
+
+    #floorplan {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .plan-footer {
+      min-height: 29px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-top: 1px solid var(--hairline);
+      color: var(--muted);
+      font-size: 8.5px;
+      font-weight: 550;
+      letter-spacing: 0.45px;
+      text-transform: uppercase;
+    }
+
+    .mode-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .readout-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+
+    body[data-mode="signal"] .readout-dot {
+      background: var(--virtual);
+    }
+
+    .inspector {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .inspector-head {
+      min-height: 66px;
+      padding: 13px 15px 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--paper-soft);
+    }
+
+    .inspector-kicker {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--virtual);
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 1.25px;
+      text-transform: uppercase;
+    }
+
+    .inspector h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 750;
+      letter-spacing: 0.05px;
+    }
+
+    .clear-button {
+      appearance: none;
+      min-width: 64px;
+      padding: 6px 9px;
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--muted);
+      font-size: 9.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .clear-button:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .inspector-body {
+      flex: 1;
+      min-height: 0;
+      padding: 18px 15px 16px;
+      overflow: auto;
+    }
+
+    .empty-state {
+      min-height: 100%;
+      padding: 18px 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .empty-mark {
+      width: 42px;
+      height: 42px;
+      border: 1.5px solid var(--ink);
+      border-radius: 50%;
+      position: relative;
+    }
+
+    .empty-mark::before,
+    .empty-mark::after {
+      content: "";
+      position: absolute;
+      background: var(--ink);
+    }
+
+    .empty-mark::before {
+      width: 1px;
+      height: 12px;
+      left: 20px;
+      top: 9px;
+    }
+
+    .empty-mark::after {
+      width: 8px;
+      height: 1px;
+      left: 20px;
+      top: 20px;
+    }
+
+    .empty-copy h3 {
+      margin: 0 0 7px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .empty-copy p {
+      max-width: 280px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.55;
+    }
+
+    .empty-guide {
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .empty-guide span {
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.45;
+    }
+
+    .empty-guide strong {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--ink);
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    .device-summary {
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .item-tag {
+      display: inline-block;
+      margin-bottom: 8px;
+      padding: 3px 7px;
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      color: var(--ink);
+      font-size: 8px;
+      font-weight: 750;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .device-summary p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 10.5px;
+      line-height: 1.5;
+    }
+
+    .spec-list {
+      margin: 0;
+      padding: 2px 0 0;
+    }
+
+    .spec-row {
+      padding: 13px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .spec-row:last-child {
+      border-bottom: 0;
+    }
+
+    .spec-row dt {
+      margin: 0 0 5px;
+      color: var(--muted);
+      font-size: 8.5px;
+      font-weight: 750;
+      letter-spacing: 0.95px;
+      text-transform: uppercase;
+    }
+
+    .spec-row dt span {
+      margin-left: 4px;
+      font-weight: 550;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .spec-row dd {
+      margin: 0;
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .spec-row dd.spec-copy {
+      color: #374151;
+      font-size: 10.75px;
+      font-weight: 450;
+      line-height: 1.55;
+    }
+
+    .cable-number {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 750;
+      vertical-align: 2px;
+    }
+
+    .link-jumps {
+      margin-top: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .jump-button {
+      appearance: none;
+      padding: 6px 9px;
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 9.5px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .jump-button:hover {
+      border-color: var(--virtual);
+      color: var(--virtual);
+    }
+
+    .no-link {
+      color: var(--muted);
+      font-size: 9.5px;
+      line-height: 1.45;
+    }
+
+    .desk-surface {
+      transition: opacity 220ms ease;
+    }
+
+    .device {
+      cursor: pointer;
+      transition: opacity 220ms ease;
+    }
+
+    .device:hover .device-shape,
+    .device.device-active .device-shape {
+      stroke: var(--virtual);
+    }
+
+    .device.device-active {
+      opacity: 1 !important;
+    }
+
+    body[data-mode="signal"] .furniture-detail,
+    body[data-mode="signal"] .zone-copy {
+      opacity: 0.28;
+    }
+
+    body[data-mode="signal"] .device {
+      opacity: 0.34;
+    }
+
+    body[data-mode="signal"] .device.endpoint-selected {
+      opacity: 1;
+    }
+
+    .cable-group {
+      opacity: 0.14;
+      transition: opacity 180ms ease;
+    }
+
+    body[data-mode="signal"] .cable-group {
+      opacity: 1;
+    }
+
+    body[data-mode="signal"] .cable-group.filtered-out {
+      opacity: 0.09;
+    }
+
+    .cable-base,
+    .cable-flow,
+    .cable-hit {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .cable-base {
+      stroke-width: 2.15;
+      transition: stroke-width 160ms ease, stroke 160ms ease;
+    }
+
+    body[data-mode="physical"] .cable-base {
+      marker-start: none;
+      marker-end: none;
+    }
+
+    .cable-flow {
+      opacity: 0;
+      stroke-width: 2.35;
+      stroke-dasharray: 7 7;
+      animation: cable-flow 1.35s linear infinite;
+      transition: opacity 180ms ease;
+    }
+
+    body[data-mode="signal"] .cable-flow {
+      opacity: 1;
+    }
+
+    .cable-group[data-category="data"] .cable-base {
+      stroke: var(--data);
+    }
+
+    .cable-group[data-category="data"] .cable-flow {
+      stroke: var(--data);
+    }
+
+    .cable-group[data-category="power"] .cable-base {
+      stroke: var(--power);
+    }
+
+    .cable-group[data-category="power"] .cable-flow {
+      stroke: var(--power);
+    }
+
+    .cable-group[data-category="virtual"] .cable-base,
+    .cable-group[data-category="virtual"] .cable-flow {
+      stroke: var(--virtual);
+    }
+
+    .cable-group[data-category="virtual"] .cable-base {
+      stroke-width: 1.65;
+      stroke-dasharray: 6 4;
+    }
+
+    .cable-group[data-category="virtual"] .cable-flow {
+      stroke-width: 1.9;
+      stroke-dasharray: 4 8;
+      animation-duration: 1.75s;
+    }
+
+    .cable-hit {
+      stroke: transparent;
+      stroke-width: 14;
+      pointer-events: stroke;
+      cursor: pointer;
+    }
+
+    body:not([data-mode="signal"]) .cable-hit {
+      pointer-events: none;
+    }
+
+    body[data-mode="signal"] .cable-group.active .cable-base {
+      stroke-width: 4.25;
+    }
+
+    body[data-mode="signal"] .cable-group.active .cable-flow {
+      stroke-width: 3.4;
+      animation-duration: 0.72s;
+    }
+
+    .cable-label {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease;
+    }
+
+    body[data-mode="signal"] .cable-label {
+      opacity: 1;
+    }
+
+    .cable-label.filtered-out {
+      opacity: 0.12;
+    }
+
+    .cable-label.active rect {
+      stroke: var(--virtual);
+      stroke-width: 1.2;
+    }
+
+    @keyframes cable-flow {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+
+    @media (max-width: 1420px) {
+      .workspace-layout {
+        grid-template-columns: minmax(0, 1fr) 338px;
+      }
+
+      .mode-button {
+        min-width: 205px;
+      }
+
+      .filter-button {
+        padding-inline: 9px;
+      }
+
+      .mini-legend {
+        gap: 9px;
+      }
+    }
+  </style>
+</head>
+<body data-mode="physical">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <p class="brand-kicker">HKUST IDT · Cyber-Physical Systems / Interactive Plan</p>
+        <h1>CYBER-PHYSICAL WORKSPACE · INTERACTIVE FLOORPLAN</h1>
+        <p>Top-Down Architectural Blueprint &amp; Interactive Signal Topology</p>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Blueprint display mode">
+        <button class="mode-button" type="button" data-mode-target="physical" aria-pressed="true">
+          <span class="mode-index">A</span>
+          <span class="mode-name">Physical Desk View</span>
+          <span class="mode-sub">物理书房布局 · Spatial</span>
+        </button>
+        <button class="mode-button" type="button" data-mode-target="signal" aria-pressed="false">
+          <span class="mode-index">B</span>
+          <span class="mode-name">Virtual Signal &amp; Power View</span>
+          <span class="mode-sub">虚拟链路与数据流 · Topology</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="control-strip" aria-label="Link filters and quick selection">
+      <div class="control-group" aria-label="Signal category filters">
+        <span class="control-label">Link filter</span>
+        <button class="filter-button" type="button" data-filter="all" aria-pressed="true">All Links</button>
+        <button class="filter-button" type="button" data-filter="data" aria-pressed="false">Data / Video</button>
+        <button class="filter-button" type="button" data-filter="power" aria-pressed="false">Power</button>
+        <button class="filter-button" type="button" data-filter="virtual" aria-pressed="false">Virtual / AI</button>
+      </div>
+
+      <div class="control-group" aria-label="Core cable quick selection">
+        <span class="control-label">Cable</span>
+        <div class="quick-strip">
+          <button class="quick-button" type="button" data-quick-cable="1" aria-pressed="false" title="MacBook ↔ Hagibis TB4 Dock">#1</button>
+          <button class="quick-button" type="button" data-quick-cable="2" aria-pressed="false" title="Hagibis TB4 Dock → iPad">#2</button>
+          <button class="quick-button" type="button" data-quick-cable="3" aria-pressed="false" title="Hagibis TB4 Dock ↔ Windows Host">#3</button>
+          <button class="quick-button" type="button" data-quick-cable="4" aria-pressed="false" title="Hagibis TB4 Dock → Thunderbird Q8">#4</button>
+          <button class="quick-button" type="button" data-quick-cable="5" aria-pressed="false" title="Dock → Monitor Hub → Razer Mouse">#5</button>
+          <button class="quick-button" type="button" data-quick-cable="6" aria-pressed="false" title="Monitor → Windows Host · 90W PD">#6</button>
+          <button class="quick-button" type="button" data-quick-cable="7" aria-pressed="false" title="Router → Hagibis TB4 Dock">#7</button>
+          <button class="quick-button" type="button" data-quick-cable="8" aria-pressed="false" title="Power Strip → Hagibis TB4 Dock">#8</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="workspace-layout">
+      <section class="plan-card" aria-labelledby="canvas-title">
+        <div class="plan-heading">
+          <div class="plan-heading-copy">
+            <span class="plan-eyebrow" id="plan-eyebrow">Plan 01 · Physical Architecture</span>
+            <h2 id="canvas-title">Top-down desk, riser and remote-stand geometry</h2>
+          </div>
+          <div class="mini-legend" aria-label="Signal legend">
+            <span class="legend-item"><span class="legend-swatch"></span>Data / Video</span>
+            <span class="legend-item"><span class="legend-swatch power"></span>Power</span>
+            <span class="legend-item"><span class="legend-swatch virtual"></span>Virtual / AI</span>
+          </div>
+        </div>
+
+        <div class="svg-stage">
+          <svg id="floorplan" viewBox="0 0 1160 720" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="floorplan-title floorplan-desc">
+            <title id="floorplan-title">Interactive cyber-physical workspace floorplan</title>
+            <desc id="floorplan-desc">Top-down physical desk with right black PC stand, eight physical cables, and virtual AI data flows.</desc>
+            <defs>
+              <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#E5E7EB" stroke-width="0.7"/>
+              </pattern>
+              <pattern id="slot-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="8" stroke="#9CA3AF" stroke-width="1"/>
+              </pattern>
+              <marker id="arrow-data" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse" markerUnits="strokeWidth">
+                <path d="M 0 0.75 L 6.5 3.5 L 0 6.25 Z" fill="#334155"/>
+              </marker>
+              <marker id="arrow-power" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse" markerUnits="strokeWidth">
+                <path d="M 0 0.75 L 6.5 3.5 L 0 6.25 Z" fill="#B45309"/>
+              </marker>
+              <marker id="arrow-virtual" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse" markerUnits="strokeWidth">
+                <path d="M 0 0.75 L 6.5 3.5 L 0 6.25 Z" fill="#EA580C"/>
+              </marker>
+            </defs>
+
+            <rect x="0" y="0" width="1160" height="720" fill="#FFFFFF"/>
+            <rect x="0" y="0" width="1160" height="720" fill="url(#grid)" opacity="0.62"/>
+
+            <g class="furniture-detail" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+              <rect x="55" y="82" width="790" height="545" rx="6" fill="#F9FAFB" stroke="#111827" stroke-width="1.5"/>
+              <text x="72" y="103" font-size="8.5" font-weight="750" letter-spacing="1.2" fill="#6B7280">MAIN DESK · LEFT–CENTER SLAB</text>
+              <text x="827" y="103" text-anchor="end" font-size="8.5" font-weight="600" letter-spacing="0.8" fill="#6B7280">TOP-DOWN / 1:20</text>
+
+              <rect x="895" y="150" width="225" height="430" rx="6" fill="#111827" stroke="#111827" stroke-width="1.5"/>
+              <text x="1007.5" y="174" text-anchor="middle" font-size="8.5" font-weight="750" letter-spacing="1.2" fill="#FFFFFF">RIGHT BLACK PC STAND</text>
+              <text x="1007.5" y="561" text-anchor="middle" font-size="8" font-weight="550" letter-spacing="0.8" fill="#D1D5DB">INDEPENDENT REMOTE-OS ZONE</text>
+
+              <rect x="190" y="160" width="620" height="72" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+              <text x="203" y="174" font-size="7.5" font-weight="750" letter-spacing="1" fill="#6B7280">MONITOR RISER / DISPLAY &amp; HOST ZONE</text>
+              <rect x="660" y="166" width="135" height="60" rx="5" fill="url(#slot-hatch)" fill-opacity="0.32" stroke="#6B7280" stroke-width="1" stroke-dasharray="4 3"/>
+              <text x="727.5" y="222" text-anchor="middle" font-size="7" font-weight="650" letter-spacing="0.6" fill="#6B7280">HIDDEN UNDERSIDE SLOT</text>
+
+              <rect x="190" y="305" width="325" height="220" rx="6" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="4 3"/>
+              <text x="203" y="320" font-size="7.5" font-weight="750" letter-spacing="1" fill="#6B7280">LEFT LARGE MOUSEPAD / ACTIVE INPUT ZONE</text>
+              <rect x="560" y="305" width="230" height="220" rx="6" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="4 3"/>
+              <text x="573" y="320" font-size="7.5" font-weight="750" letter-spacing="0.9" fill="#6B7280">RIGHT SMALL PAD</text>
+
+              <rect x="190" y="635" width="500" height="66" rx="6" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.2" stroke-dasharray="6 4"/>
+              <text x="202" y="650" font-size="8" font-weight="750" letter-spacing="1" fill="#6B7280">UNDER-DESK HIDDEN ZONE</text>
+            </g>
+
+            <g class="zone-copy" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+              <text x="72" y="278" font-size="8" font-weight="700" letter-spacing="0.9" fill="#6B7280">FAR-LEFT EDGE / STORAGE</text>
+              <text x="206" y="290" font-size="8" font-weight="700" letter-spacing="0.9" fill="#6B7280">CENTER-REAR / DISPLAY + RISER</text>
+              <text x="206" y="547" font-size="8" font-weight="700" letter-spacing="0.9" fill="#6B7280">CENTER-FRONT / OPERATING ZONE</text>
+            </g>
+
+            <g id="cable-layer" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+              <g class="cable-group" data-cable-group="1" data-category="data" aria-label="Cable 1, MacBook Host to Hagibis TB4 Dock">
+                <path class="cable-base" d="M 365 227 V 282 Q 365 288 371 288 H 707 Q 713 288 713 282 V 240" stroke="#334155" marker-start="url(#arrow-data)" marker-end="url(#arrow-data)"/>
+                <path class="cable-flow" d="M 365 227 V 282 Q 365 288 371 288 H 707 Q 713 288 713 282 V 240"/>
+                <path class="cable-hit" data-cable-id="1" d="M 365 227 V 282 Q 365 288 371 288 H 707 Q 713 288 713 282 V 240"/>
+              </g>
+
+              <g class="cable-group" data-cable-group="2" data-category="data" aria-label="Cable 2, Hagibis TB4 Dock to iPad">
+                <path class="cable-base" d="M 688 240 V 286 Q 688 292 682 292 H 496 Q 490 292 490 298 V 331" stroke="#334155" marker-end="url(#arrow-data)"/>
+                <path class="cable-flow" d="M 688 240 V 286 Q 688 292 682 292 H 496 Q 490 292 490 298 V 331"/>
+                <path class="cable-hit" data-cable-id="2" d="M 688 240 V 286 Q 688 292 682 292 H 496 Q 490 292 490 298 V 331"/>
+              </g>
+
+              <g class="cable-group" data-cable-group="3" data-category="data" aria-label="Cable 3, Hagibis TB4 Dock to Windows Host">
+                <path class="cable-base" d="M 795 218 H 850 Q 856 218 856 224 V 249 Q 856 255 862 255 H 920" stroke="#334155" marker-start="url(#arrow-data)" marker-end="url(#arrow-data)"/>
+                <path class="cable-flow" d="M 795 218 H 850 Q 856 218 856 224 V 249 Q 856 255 862 255 H 920"/>
+                <path class="cable-hit" data-cable-id="3" d="M 795 218 H 850 Q 856 218 856 224 V 249 Q 856 255 862 255 H 920"/>
+              </g>
+
+              <g class="cable-group" data-cable-group="4" data-category="data" aria-label="Cable 4, Hagibis TB4 Dock to Thunderbird Q8 Monitor">
+                <path class="cable-base" d="M 752 176 V 164 Q 752 158 746 158 H 720 Q 714 158 714 152" stroke="#334155" marker-end="url(#arrow-data)"/>
+                <path class="cable-flow" d="M 752 176 V 164 Q 752 158 746 158 H 720 Q 714 158 714 152"/>
+                <path class="cable-hit" data-cable-id="4" d="M 752 176 V 164 Q 752 158 746 158 H 720 Q 714 158 714 152"/>
+              </g>
+
+              <g class="cable-group" data-cable-group="5" data-category="data" aria-label="Cable 5, Dock through Monitor USB Hub to Razer Mouse">
+                <path class="cable-base" d="M 780 176 V 168 Q 780 162 774 162 H 666 Q 660 162 660 156 V 152" stroke="#334155"/>
+                <path class="cable-flow" d="M 780 176 V 168 Q 780 162 774 162 H 666 Q 660 162 660 156 V 152"/>
+                <path class="cable-hit" data-cable-id="5" d="M 780 176 V 168 Q 780 162 774 162 H 666 Q 660 162 660 156 V 152"/>
+                <path class="cable-base" d="M 660 152 V 300 Q 660 306 666 306 H 700 Q 706 306 706 312 V 390" stroke="#334155" marker-end="url(#arrow-data)"/>
+                <path class="cable-flow" d="M 660 152 V 300 Q 660 306 666 306 H 700 Q 706 306 706 312 V 390"/>
+                <path class="cable-hit" data-cable-id="5" d="M 660 152 V 300 Q 660 306 666 306 H 700 Q 706 306 706 312 V 390"/>
+              </g>
+
+              <g class="cable-group" data-cable-group="6" data-category="power" aria-label="Cable 6, 90 watt power delivery from Monitor to Windows Host">
+                <path class="cable-base" d="M 655 106 H 835 Q 841 106 841 112 V 190 Q 841 196 847 196 H 920" stroke="#B45309" marker-end="url(#arrow-power)"/>
+                <path class="cable-flow" d="M 655 106 H 835 Q 841 106 841 112 V 190 Q 841 196 847 196 H 920"/>
+                <path class="cable-hit" data-cable-id="6" d="M 655 106 H 835 Q 841 106 841 112 V 190 Q 841 196 847 196 H 920"/>
+              </g>
+
+              <g class="cable-group" data-cable-group="7" data-category="data" aria-label="Cable 7, RJ45 Ethernet from Router to Hagibis TB4 Dock">
+                <path class="cable-base" d="M 420 648 V 612 H 856 Q 862 612 862 606 V 258 Q 862 252 856 252 H 795" stroke="#334155" marker-start="url(#arrow-data)" marker-end="url(#arrow-data)"/>
+                <path class="cable-flow" d="M 420 648 V 612 H 856 Q 862 612 862 606 V 258 Q 862 252 856 252 H 795"/>
+                <path class="cable-hit" data-cable-id="7" d="M 420 648 V 612 H 856 Q 862 612 862 606 V 258 Q 862 252 856 252 H 795"/>
+              </g>
+
+              <g class="cable-group" data-cable-group="8" data-category="power" aria-label="Cable 8, AC power from Power Strip to Dock">
+                <path class="cable-base" d="M 920 497 H 884 Q 878 497 878 491 V 316 Q 878 310 872 310 H 805 Q 799 310 799 304 V 231" stroke="#B45309" marker-end="url(#arrow-power)"/>
+                <path class="cable-flow" d="M 920 497 H 884 Q 878 497 878 491 V 316 Q 878 310 872 310 H 805 Q 799 310 799 304 V 231"/>
+                <path class="cable-hit" data-cable-id="8" d="M 920 497 H 884 Q 878 497 878 491 V 316 Q 878 310 872 310 H 805 Q 799 310 799 304 V 231"/>
+              </g>
+
+              <g class="cable-group" data-cable-group="V1" data-category="virtual" aria-label="Virtual Orca remote SSH dispatch flow">
+                <path class="cable-base" d="M 300 179 V 72 Q 300 66 306 66 H 988 Q 994 66 994 72 V 200" stroke="#EA580C" marker-end="url(#arrow-virtual)"/>
+                <path class="cable-flow" d="M 300 179 V 72 Q 300 66 306 66 H 988 Q 994 66 994 72 V 200"/>
+                <path class="cable-hit" data-cable-id="V1" d="M 300 179 V 72 Q 300 66 306 66 H 988 Q 994 66 994 72 V 200"/>
+              </g>
+
+              <g class="cable-group" data-cable-group="V2" data-category="virtual" aria-label="Virtual Sidecar display stream flow">
+                <path class="cable-base" d="M 355 219 H 420 Q 426 219 426 225 V 326 Q 426 332 432 332 H 450" stroke="#EA580C" marker-start="url(#arrow-virtual)" marker-end="url(#arrow-virtual)"/>
+                <path class="cable-flow" d="M 355 219 H 420 Q 426 219 426 225 V 326 Q 426 332 432 332 H 450"/>
+                <path class="cable-hit" data-cable-id="V2" d="M 355 219 H 420 Q 426 219 426 225 V 326 Q 426 332 432 332 H 450"/>
+              </g>
+            </g>
+
+            <g id="device-layer" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+              <g class="device" data-device-id="rack" tabindex="0" role="button" aria-label="3-Tier Wood and Chrome Rack">
+                <rect class="device-shape" x="70" y="288" width="100" height="252" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+                <line x1="82" y1="319" x2="158" y2="319" stroke="#E5E7EB" stroke-width="1"/>
+                <line x1="82" y1="354" x2="158" y2="354" stroke="#E5E7EB" stroke-width="1"/>
+                <line x1="82" y1="389" x2="158" y2="389" stroke="#E5E7EB" stroke-width="1"/>
+                <text x="120" y="313" text-anchor="middle" font-size="10" font-weight="750" fill="#111827">3-TIER RACK</text>
+                <text x="120" y="343" text-anchor="middle" font-size="8.5" font-weight="550" fill="#6B7280">WOOD &amp; CHROME</text>
+                <text x="120" y="378" text-anchor="middle" font-size="8.5" font-weight="550" fill="#6B7280">DRIVES · CARDS</text>
+                <text x="120" y="422" text-anchor="middle" font-size="8.5" font-weight="550" fill="#6B7280">TOOLS · AUDIO</text>
+                <text x="120" y="458" text-anchor="middle" font-size="8" font-weight="650" fill="#6B7280">FAR-LEFT EDGE</text>
+                <circle cx="120" cy="505" r="10" fill="none" stroke="#6B7280" stroke-width="1.2"/>
+                <path d="M 112 505 Q 120 495 128 505 Q 120 515 112 505 Z" fill="none" stroke="#6B7280" stroke-width="1"/>
+              </g>
+
+              <g class="device" data-device-id="monitor" tabindex="0" role="button" aria-label="Thunderbird Q8 Ultrawide Monitor">
+                <path class="device-shape" data-monitor-outer="true" d="M 270 148 Q 320 98 500 98 Q 680 98 730 148 Q 680 154 500 154 Q 320 154 270 148 Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+                <path d="M 300 143 Q 342 112 500 112 Q 658 112 700 143 Q 658 147 500 147 Q 342 147 300 143 Z" fill="none" stroke="#E5E7EB" stroke-width="1"/>
+                <text x="500" y="123" text-anchor="middle" font-size="11.5" font-weight="750" fill="#111827">THUNDERBIRD Q8</text>
+                <text x="500" y="137" text-anchor="middle" font-size="8.5" font-weight="500" fill="#6B7280">ULTRAWIDE · BUILT-IN USB HUB</text>
+              </g>
+
+              <g class="device" data-device-id="macbook" tabindex="0" role="button" aria-label="MacBook Host">
+                <rect class="device-shape" x="205" y="177" width="150" height="42" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+                <line x1="205" y1="211" x2="355" y2="211" stroke="#E5E7EB" stroke-width="1"/>
+                <text x="280" y="195" text-anchor="middle" font-size="10.5" font-weight="750" fill="#111827">MacBook Host</text>
+                <text x="280" y="206" text-anchor="middle" font-size="7.5" font-weight="500" fill="#6B7280">PRIMARY macOS</text>
+              </g>
+
+              <g class="device" data-device-id="speaker" tabindex="0" role="button" aria-label="Custom 3D-Printed Speaker">
+                <rect class="device-shape" x="376" y="177" width="128" height="42" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+                <circle cx="391" cy="198" r="8" fill="none" stroke="#6B7280" stroke-width="1"/>
+                <circle cx="391" cy="198" r="2.5" fill="#6B7280"/>
+                <text x="452" y="195" text-anchor="middle" font-size="8.5" font-weight="750" fill="#111827">CUSTOM SPEAKER</text>
+                <text x="452" y="206" text-anchor="middle" font-size="7.3" font-weight="500" fill="#6B7280">DIY · MBP 16" DRIVERS</text>
+              </g>
+
+              <g class="device" data-device-id="dock" tabindex="0" role="button" aria-label="Hagibis Thunderbolt 4 Dock 40 Gigabits per second">
+                <rect class="device-shape" x="668" y="171" width="126" height="54" rx="6" fill="#111827" stroke="#111827" stroke-width="1.5"/>
+                <rect x="676" y="179" width="110" height="4" rx="2" fill="#334155"/>
+                <text x="731" y="199" text-anchor="middle" font-size="10" font-weight="750" fill="#FFFFFF">HAGIBIS TB4</text>
+                <text x="731" y="213" text-anchor="middle" font-size="7.5" font-weight="550" fill="#D1D5DB">40Gbps · CENTRAL HUB</text>
+              </g>
+
+              <g class="device" data-device-id="keyboard" tabindex="0" role="button" aria-label="Keyboard">
+                <rect class="device-shape" x="230" y="395" width="180" height="60" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+                <path d="M 244 408 H 396 M 244 419 H 396 M 244 430 H 396 M 244 441 H 396" stroke="#E5E7EB" stroke-width="1"/>
+                <path d="M 265 405 V 445 M 288 405 V 445 M 311 405 V 445 M 334 405 V 445 M 357 405 V 445 M 380 405 V 445" stroke="#E5E7EB" stroke-width="0.8"/>
+                <text x="320" y="435" text-anchor="middle" font-size="9.5" font-weight="750" fill="#111827">KEYBOARD</text>
+              </g>
+
+              <g class="device" data-device-id="ipad" tabindex="0" role="button" aria-label="iPad Sidecar display">
+                <rect class="device-shape" data-ipad-outer="true" x="450" y="331" width="80" height="150" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+                <rect x="458" y="341" width="64" height="126" rx="3" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+                <rect data-ipad-inner="true" x="464" y="361" width="52" height="30" rx="2" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1"/>
+                <rect data-ipad-inner="true" x="464" y="398" width="52" height="28" rx="2" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1"/>
+                <circle cx="490" cy="469" r="3" fill="none" stroke="#6B7280" stroke-width="1"/>
+                <text x="490" y="352" text-anchor="middle" font-size="9" font-weight="750" fill="#111827">iPad</text>
+                <text x="490" y="455" text-anchor="middle" font-size="7.2" font-weight="650" fill="#6B7280">SIDECAR</text>
+              </g>
+
+              <g class="device" data-device-id="mouse" tabindex="0" role="button" aria-label="Razer Basilisk V3 Pro mouse">
+                <rect class="device-shape" x="626" y="420" width="98" height="70" rx="30" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+                <line x1="675" y1="428" x2="675" y2="447" stroke="#6B7280" stroke-width="1"/>
+                <circle cx="675" cy="462" r="4" fill="none" stroke="#6B7280" stroke-width="1"/>
+                <text x="675" y="476" text-anchor="middle" font-size="7.6" font-weight="750" fill="#111827">BASILISK</text>
+                <text x="675" y="485" text-anchor="middle" font-size="6.6" font-weight="650" fill="#6B7280">V3 PRO</text>
+              </g>
+
+              <g class="device" data-device-id="windows" tabindex="0" role="button" aria-label="Windows Host remote server running Orca">
+                <rect class="device-shape" x="920" y="200" width="180" height="102" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+                <rect x="936" y="216" width="148" height="57" rx="3" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+                <line x1="944" y1="226" x2="1044" y2="226" stroke="#D1D5DB" stroke-width="1"/>
+                <line x1="944" y1="236" x2="1012" y2="236" stroke="#D1D5DB" stroke-width="1"/>
+                <circle cx="1076" cy="242" r="4" fill="none" stroke="#6B7280" stroke-width="1"/>
+                <text x="1010" y="289" text-anchor="middle" font-size="10.5" font-weight="750" fill="#111827">WINDOWS HOST</text>
+                <text x="1010" y="299" text-anchor="middle" font-size="7.3" font-weight="500" fill="#6B7280">REMOTE SERVER · ORCA</text>
+              </g>
+
+              <g class="device" data-device-id="router" tabindex="0" role="button" aria-label="Gigabit wired LAN router under desk">
+                <rect class="device-shape" data-router-shape="true" x="375" y="648" width="210" height="44" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+                <circle cx="395" cy="670" r="3" fill="#6B7280"/>
+                <circle cx="407" cy="670" r="3" fill="#6B7280"/>
+                <circle cx="419" cy="670" r="3" fill="#6B7280"/>
+                <text x="487" y="668" text-anchor="middle" font-size="9.5" font-weight="750" fill="#111827">ROUTER</text>
+                <text x="487" y="682" text-anchor="middle" font-size="7.3" font-weight="500" fill="#6B7280">UNDER DESK · GIGABIT LAN</text>
+              </g>
+
+              <g class="device" data-device-id="power" tabindex="0" role="button" aria-label="Power Strip on right stand">
+                <rect class="device-shape" x="920" y="465" width="180" height="62" rx="6" fill="#FFFFFF" stroke="#111827" stroke-width="1.5"/>
+                <circle cx="940" cy="491" r="5" fill="none" stroke="#6B7280" stroke-width="1"/>
+                <circle cx="958" cy="491" r="5" fill="none" stroke="#6B7280" stroke-width="1"/>
+                <circle cx="976" cy="491" r="5" fill="none" stroke="#6B7280" stroke-width="1"/>
+                <text x="1023" y="493" text-anchor="middle" font-size="9.5" font-weight="750" fill="#111827">POWER STRIP</text>
+                <text x="1010" y="512" text-anchor="middle" font-size="7.3" font-weight="500" fill="#6B7280">RIGHT STAND · AC MAINS</text>
+              </g>
+            </g>
+
+            <g id="pill-layer" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+              <g class="cable-label" data-label-for="V1" data-category="virtual" transform="translate(360 38)">
+                <rect width="218" height="22" rx="4" fill="#FFFFFF" stroke="#EA580C" stroke-opacity="0.45" stroke-width="1" data-pill-check="V1"/>
+                <text x="109" y="15" text-anchor="middle" font-size="9.5" font-weight="650" fill="#EA580C">ORCA REMOTE · SSH DISPATCH</text>
+              </g>
+              <g class="cable-label" data-label-for="V2" data-category="virtual" transform="translate(596 38)">
+                <rect width="214" height="22" rx="4" fill="#FFFFFF" stroke="#EA580C" stroke-opacity="0.45" stroke-width="1" data-pill-check="V2"/>
+                <text x="107" y="15" text-anchor="middle" font-size="9.5" font-weight="650" fill="#EA580C">SIDECAR VIRTUAL DISPLAY STREAM</text>
+              </g>
+              <g class="cable-label" data-label-for="1" data-category="data" transform="translate(300 570)">
+                <rect width="150" height="22" rx="4" fill="#FFFFFF" stroke="#334155" stroke-opacity="0.3" stroke-width="1" data-pill-check="1"/>
+                <text x="75" y="15" text-anchor="middle" font-size="10" font-weight="650" fill="#334155">#1 TB4 UPSTREAM · 40G</text>
+              </g>
+              <g class="cable-label" data-label-for="2" data-category="data" transform="translate(482 244)">
+                <rect width="121" height="22" rx="4" fill="#FFFFFF" stroke="#334155" stroke-opacity="0.3" stroke-width="1" data-pill-check="2"/>
+                <text x="60.5" y="15" text-anchor="middle" font-size="10" font-weight="650" fill="#334155">#2 TB4 → iPAD</text>
+              </g>
+              <g class="cable-label" data-label-for="3" data-category="data" transform="translate(720 390)">
+                <rect width="83" height="22" rx="4" fill="#FFFFFF" stroke="#334155" stroke-opacity="0.3" stroke-width="1" data-pill-check="3"/>
+                <text x="41.5" y="15" text-anchor="middle" font-size="10" font-weight="650" fill="#334155">#3 TB4 BRIDGE</text>
+              </g>
+              <g class="cable-label" data-label-for="4" data-category="data" transform="translate(300 600)">
+                <rect width="111" height="22" rx="4" fill="#FFFFFF" stroke="#334155" stroke-opacity="0.3" stroke-width="1" data-pill-check="4"/>
+                <text x="55.5" y="15" text-anchor="middle" font-size="10" font-weight="650" fill="#334155">#4 HDMI VIDEO</text>
+              </g>
+              <g class="cable-label" data-label-for="5" data-category="data" transform="translate(680 570)">
+                <rect width="126" height="22" rx="4" fill="#FFFFFF" stroke="#334155" stroke-opacity="0.3" stroke-width="1" data-pill-check="5"/>
+                <text x="63" y="15" text-anchor="middle" font-size="10" font-weight="650" fill="#334155">#5 USB HUB → MOUSE</text>
+              </g>
+              <g class="cable-label" data-label-for="6" data-category="power" transform="translate(900 95)">
+                <rect width="83" height="22" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-opacity="0.35" stroke-width="1" data-pill-check="6"/>
+                <text x="41.5" y="15" text-anchor="middle" font-size="10" font-weight="650" fill="#B45309">#6 90W PD</text>
+              </g>
+              <g class="cable-label" data-label-for="7" data-category="data" transform="translate(505 570)">
+                <rect width="101" height="22" rx="4" fill="#FFFFFF" stroke="#334155" stroke-opacity="0.3" stroke-width="1" data-pill-check="7"/>
+                <text x="50.5" y="15" text-anchor="middle" font-size="10" font-weight="650" fill="#334155">#7 RJ45 · 1GbE</text>
+              </g>
+              <g class="cable-label" data-label-for="8" data-category="power" transform="translate(735 430)">
+                <rect width="99" height="22" rx="4" fill="#FFFFFF" stroke="#B45309" stroke-opacity="0.35" stroke-width="1" data-pill-check="8"/>
+                <text x="49.5" y="15" text-anchor="middle" font-size="10" font-weight="650" fill="#B45309">#8 AC MAINS</text>
+              </g>
+            </g>
+
+            <g font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+              <line x1="55" y1="703" x2="1120" y2="703" stroke="#E5E7EB" stroke-width="1"/>
+              <text x="55" y="716" font-size="7.5" font-weight="750" letter-spacing="1" fill="#6B7280">LEGEND</text>
+              <line x1="114" y1="713" x2="146" y2="713" stroke="#334155" stroke-width="2"/>
+              <text x="152" y="716" font-size="7.5" font-weight="550" fill="#111827">DATA / VIDEO</text>
+              <line x1="244" y1="713" x2="276" y2="713" stroke="#B45309" stroke-width="2"/>
+              <text x="282" y="716" font-size="7.5" font-weight="550" fill="#111827">POWER</text>
+              <line x1="345" y1="713" x2="377" y2="713" stroke="#EA580C" stroke-width="1.6" stroke-dasharray="5 4"/>
+              <text x="383" y="716" font-size="7.5" font-weight="550" fill="#111827">VIRTUAL / AI</text>
+              <text x="1120" y="716" text-anchor="end" font-size="7.5" font-weight="600" letter-spacing="0.55" fill="#6B7280">SVG + CSS + VANILLA JS · ZERO EXTERNAL DEPENDENCIES</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="plan-footer">
+          <span class="mode-readout"><span class="readout-dot"></span><span id="mode-readout">MODE A · PHYSICAL DESK VIEW</span></span>
+          <span>Hover / click devices in Mode A · click links or use #1–#8 in Mode B · ESC clears</span>
+        </div>
+      </section>
+
+      <aside class="inspector" id="detail-drawer" aria-labelledby="drawer-title">
+        <div class="inspector-head" data-drawer-check="head">
+          <div>
+            <span class="inspector-kicker" id="drawer-kicker">Workspace Inspector</span>
+            <h2 id="drawer-title">Physical Architecture</h2>
+          </div>
+          <button class="clear-button" id="clear-selection" type="button" hidden>Clear ×</button>
+        </div>
+
+        <div class="inspector-body">
+          <section id="empty-panel" class="empty-state" data-drawer-check="empty">
+            <div>
+              <div class="empty-mark" aria-hidden="true"></div>
+              <div class="empty-copy">
+                <h3 id="empty-heading">Select a physical device</h3>
+                <p id="empty-copy">Inspect the spatial zone, hardware role, and connected links. Switch to Mode B to trace every cable and virtual flow.</p>
+              </div>
+            </div>
+            <div class="empty-guide">
+              <span><strong>Mode A</strong>Device specifications and desk geometry</span>
+              <span><strong>Mode B</strong>Protocol, rate, direction and data role</span>
+            </div>
+          </section>
+
+          <section id="device-panel" hidden data-drawer-check="device">
+            <div class="device-summary">
+              <span class="item-tag" id="device-zone-tag">Spatial zone</span>
+              <p id="device-summary-copy">Physical device specification.</p>
+            </div>
+            <dl class="spec-list">
+              <div class="spec-row" data-drawer-check="device-name-row">
+                <dt>Device Name <span>设备名称</span></dt>
+                <dd id="device-name" data-field="device-name"></dd>
+              </div>
+              <div class="spec-row" data-drawer-check="device-zone-row">
+                <dt>Spatial Zone <span>空间位置</span></dt>
+                <dd id="device-zone" data-field="device-zone"></dd>
+              </div>
+              <div class="spec-row" data-drawer-check="device-role-row">
+                <dt>Hardware Role <span>硬件作用</span></dt>
+                <dd class="spec-copy" id="device-role" data-field="device-role"></dd>
+              </div>
+              <div class="spec-row" data-drawer-check="device-links-row">
+                <dt>Connected Links <span>关联链路</span></dt>
+                <dd>
+                  <div class="link-jumps" id="device-links"></div>
+                  <span class="no-link" id="device-no-link" hidden>No mandatory core cable. Workspace-local hardware only.</span>
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section id="cable-panel" hidden data-drawer-check="cable">
+            <div class="device-summary">
+              <span class="item-tag" id="cable-category-tag">Physical link</span>
+              <p id="cable-summary-copy">Inspect the selected signal route.</p>
+            </div>
+            <dl class="spec-list">
+              <div class="spec-row" data-drawer-check="protocol-row">
+                <dt>Protocol <span>协议</span></dt>
+                <dd id="cable-protocol" data-field="protocol"></dd>
+              </div>
+              <div class="spec-row" data-drawer-check="spec-row">
+                <dt>Spec <span>速率 / 功率</span></dt>
+                <dd id="cable-spec" data-field="spec"></dd>
+              </div>
+              <div class="spec-row" data-drawer-check="route-row">
+                <dt>Source → Target <span>起点 → 终点</span></dt>
+                <dd id="cable-route" data-field="route"></dd>
+              </div>
+              <div class="spec-row" data-drawer-check="role-row">
+                <dt>Data / Role <span>传输内容与作用</span></dt>
+                <dd class="spec-copy" id="cable-role" data-field="role"></dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const cableData = {
+        "1": {
+          category: "data",
+          protocol: "Thunderbolt 4 Upstream",
+          spec: "40 Gbps Bidirectional",
+          route: "MacBook Host ↔ Hagibis TB4 Dock",
+          role: "Master single-cable uplink carrying PCIe data, dual display video streams, and gigabit wired network access.",
+          endpoints: ["macbook", "dock"]
+        },
+        "2": {
+          category: "data",
+          protocol: "Thunderbolt 4 / USB-C Downstream #1",
+          spec: "40 Gbps",
+          route: "Hagibis TB4 Dock → iPad",
+          role: "Low-latency Sidecar extended display feed plus shared wired Ethernet networking.",
+          endpoints: ["dock", "ipad"]
+        },
+        "3": {
+          category: "data",
+          protocol: "Thunderbolt 4 Downstream #2 (Thunderbolt Bridge)",
+          spec: "40 Gbps Peer-to-Peer Bridge",
+          route: "Hagibis TB4 Dock ↔ Windows Host",
+          role: "High-speed Thunderbolt IP bridge for SSH remote control, Orca remote server task dispatch, and fast cross-OS file transfer.",
+          endpoints: ["dock", "windows"]
+        },
+        "4": {
+          category: "data",
+          protocol: "HDMI (Rear Concealed Routing)",
+          spec: "High-Refresh Ultrawide Video",
+          route: "Hagibis TB4 Dock → Thunderbird Q8 Ultrawide Monitor",
+          role: "Primary high-refresh ultrawide display output routed cleanly behind the monitor riser.",
+          endpoints: ["dock", "monitor"]
+        },
+        "5": {
+          category: "data",
+          protocol: "USB 3.0 Upstream + Monitor Built-in USB Hub",
+          spec: "5 Gbps USB 3.0 + Peripheral Downstream",
+          route: "Hagibis TB4 Dock → Thunderbird Q8 Monitor → Razer Basilisk V3 Pro",
+          role: "Activates the monitor's integrated USB hub to drive the mouse and desk peripherals while eliminating front-desk cable clutter.",
+          endpoints: ["dock", "monitor", "mouse"]
+        },
+        "6": {
+          category: "power",
+          protocol: "USB-C Reverse Power Delivery",
+          spec: "90W PD",
+          route: "Thunderbird Q8 Ultrawide Monitor → Windows Host",
+          role: "Reverse USB-C Power Delivery directly from the monitor to power the Windows Host on the right stand without an extra brick.",
+          endpoints: ["monitor", "windows"]
+        },
+        "7": {
+          category: "data",
+          protocol: "RJ45 Gigabit Ethernet",
+          spec: "1 Gbps Wired LAN",
+          route: "Router (Under Desk) → Hagibis TB4 Dock",
+          role: "Stable low-jitter wired LAN uplink into the central dock, simultaneously shared to MacBook Host and iPad.",
+          endpoints: ["router", "dock"]
+        },
+        "8": {
+          category: "power",
+          protocol: "AC Mains Power",
+          spec: "AC Mains Feed",
+          route: "Power Strip (Right Stand) → Hagibis TB4 Dock",
+          role: "Primary AC power feed energizing the central Hagibis TB4 hub and upstream host delivery.",
+          endpoints: ["power", "dock"]
+        },
+        "V1": {
+          category: "virtual",
+          protocol: "Orca Orchestration / SSH",
+          spec: "Remote task dispatch + control",
+          route: "MacBook Host → Windows Host",
+          role: "Logical overlay for Orca remote-server task dispatch and supervised multi-agent control across the Thunderbolt bridge.",
+          endpoints: ["macbook", "windows"]
+        },
+        "V2": {
+          category: "virtual",
+          protocol: "Sidecar Virtual Display",
+          spec: "Low-latency wireless display stream",
+          route: "MacBook Host → iPad",
+          role: "Logical overlay showing the Sidecar extended-display stream independently of the physical Thunderbolt connection.",
+          endpoints: ["macbook", "ipad"]
+        }
+      };
+
+      const deviceData = {
+        rack: {
+          name: "3-Tier Wood & Chrome Rack",
+          zone: "Main Desk · Far Left Edge",
+          role: "Vertical storage for drives, card readers, tools, and headphones while keeping high-frequency media hardware within arm's reach.",
+          links: []
+        },
+        monitor: {
+          name: "Thunderbird Q8 Ultrawide Monitor",
+          zone: "Main Desk · Center-Rear Display Zone",
+          role: "Primary high-refresh ultrawide display; its integrated USB hub also distributes downstream peripherals.",
+          links: ["4", "5", "6"]
+        },
+        macbook: {
+          name: "MacBook Host",
+          zone: "Main Desk · Monitor Riser, Left",
+          role: "Primary macOS host driving the workspace through one Thunderbolt 4 upstream cable.",
+          links: ["1"]
+        },
+        speaker: {
+          name: "Custom 3D-Printed Speaker",
+          zone: "Main Desk · Monitor Riser, Center",
+          role: "DIY acoustic monitor using MacBook Pro 16-inch drivers for local audio without occupying the active operating zone.",
+          links: []
+        },
+        dock: {
+          name: "Hagibis TB4 Dock (40Gbps)",
+          zone: "Main Desk · Right-Under Riser Hidden Slot",
+          role: "Central physical hub for display, storage, iPad Sidecar, wired LAN, Windows bridge, and AC power distribution.",
+          links: ["1", "2", "3", "4", "5", "7", "8"]
+        },
+        keyboard: {
+          name: "Keyboard",
+          zone: "Main Desk · Center-Front Left Mousepad",
+          role: "Primary text and command input surface inside the active operating zone.",
+          links: []
+        },
+        ipad: {
+          name: "iPad",
+          zone: "Main Desk · Center-Front Left Mousepad",
+          role: "Secondary wired Sidecar display and shared-network companion beside the keyboard.",
+          links: ["2"]
+        },
+        mouse: {
+          name: "Razer Basilisk V3 Pro",
+          zone: "Main Desk · Center-Front Right Small Mousepad",
+          role: "Primary precision pointing device routed through the monitor's built-in USB hub.",
+          links: ["5"]
+        },
+        windows: {
+          name: "Windows Host",
+          zone: "Right Black PC Stand · Remote Server",
+          role: "Remote Windows server running Orca; reachable through the Thunderbolt bridge and powered by the Q8 monitor's 90W reverse PD.",
+          links: ["3", "6"]
+        },
+        router: {
+          name: "Router",
+          zone: "Under-Desk Hidden Infrastructure Zone",
+          role: "Gigabit wired LAN gateway concealed beneath the desk and uplinked into the central Thunderbolt dock.",
+          links: ["7"]
+        },
+        power: {
+          name: "Power Strip",
+          zone: "Right Black PC Stand · Side / Below",
+          role: "Primary AC mains distribution for the right stand and the central Hagibis hub feed.",
+          links: ["8"]
+        }
+      };
+
+      const body = document.body;
+      const floorplan = document.getElementById("floorplan");
+      const drawerTitle = document.getElementById("drawer-title");
+      const drawerKicker = document.getElementById("drawer-kicker");
+      const clearButton = document.getElementById("clear-selection");
+      const emptyPanel = document.getElementById("empty-panel");
+      const devicePanel = document.getElementById("device-panel");
+      const cablePanel = document.getElementById("cable-panel");
+      const modeReadout = document.getElementById("mode-readout");
+      const canvasTitle = document.getElementById("canvas-title");
+      const planEyebrow = document.getElementById("plan-eyebrow");
+      const cableGroups = Array.from(document.querySelectorAll("[data-cable-group]"));
+      const labelPills = Array.from(document.querySelectorAll("[data-label-for]"));
+      const modeButtons = Array.from(document.querySelectorAll("[data-mode-target]"));
+      const filterButtons = Array.from(document.querySelectorAll("[data-filter]"));
+      const quickButtons = Array.from(document.querySelectorAll("[data-quick-cable]"));
+      let activeMode = "physical";
+      let activeFilter = "all";
+      let activeCable = null;
+
+      function clearSelection() {
+        activeCable = null;
+        cableGroups.forEach((group) => group.classList.remove("active"));
+        labelPills.forEach((pill) => pill.classList.remove("active"));
+        document.querySelectorAll(".device").forEach((device) => {
+          device.classList.remove("endpoint-selected", "device-active");
+        });
+        quickButtons.forEach((button) => button.setAttribute("aria-pressed", "false"));
+        clearButton.hidden = true;
+        emptyPanel.hidden = false;
+        devicePanel.hidden = true;
+        cablePanel.hidden = true;
+        drawerKicker.textContent = activeMode === "physical" ? "Workspace Inspector" : "Signal & Power Inspector";
+        drawerTitle.textContent = activeMode === "physical" ? "Physical Architecture" : "Link Topology";
+        document.getElementById("empty-heading").textContent = activeMode === "physical" ? "Select a physical device" : "Select a cable (#1–#8)";
+        document.getElementById("empty-copy").textContent = activeMode === "physical"
+          ? "Inspect the spatial zone, hardware role, and connected links. Switch to Mode B to trace every cable and virtual flow."
+          : "Click any highlighted cable or virtual flow to inspect its protocol, spec, endpoints, and role.";
+      }
+
+      function setMode(mode) {
+        activeMode = mode;
+        body.dataset.mode = mode;
+        modeButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.modeTarget === mode));
+        });
+
+        if (mode === "physical") {
+          modeReadout.textContent = "MODE A · PHYSICAL DESK VIEW";
+          planEyebrow.textContent = "Plan 01 · Physical Architecture";
+          canvasTitle.textContent = "Top-down desk, riser and remote-stand geometry";
+        } else {
+          modeReadout.textContent = "MODE B · VIRTUAL SIGNAL & POWER VIEW";
+          planEyebrow.textContent = "Plan 02 · Signal & Power Topology";
+          canvasTitle.textContent = "Eight physical routes plus logical AI overlay flows";
+        }
+        clearSelection();
+      }
+
+      function selectCable(id) {
+        const data = cableData[id];
+        if (!data) return;
+
+        if (activeFilter !== "all" && activeFilter !== data.category) {
+          setFilter("all");
+        }
+
+        activeCable = id;
+        cableGroups.forEach((group) => {
+          group.classList.toggle("active", group.dataset.cableGroup === id);
+        });
+        labelPills.forEach((pill) => {
+          pill.classList.toggle("active", pill.dataset.labelFor === id);
+        });
+        document.querySelectorAll(".device").forEach((device) => {
+          device.classList.remove("endpoint-selected", "device-active");
+          if (data.endpoints.includes(device.dataset.deviceId)) {
+            device.classList.add("endpoint-selected");
+          }
+        });
+
+        emptyPanel.hidden = true;
+        devicePanel.hidden = true;
+        cablePanel.hidden = false;
+        clearButton.hidden = false;
+        drawerKicker.textContent = data.category === "power" ? "Power Delivery Inspector" : data.category === "virtual" ? "Virtual Data Flow Inspector" : "Physical Link Inspector";
+        drawerTitle.textContent = id.startsWith("V") ? "Virtual Flow " + id : "Cable #" + id;
+
+        const categoryTag = document.getElementById("cable-category-tag");
+        categoryTag.textContent = data.category === "data" ? "Data / video link" : data.category === "power" ? "Power delivery link" : "Virtual / AI flow";
+        document.getElementById("cable-summary-copy").textContent = id.startsWith("V") ? "Logical overlay: click an endpoint or choose another core cable to compare." : "Core cable selected. Endpoint devices are brightened in the plan.";
+        document.getElementById("cable-protocol").textContent = data.protocol;
+        document.getElementById("cable-spec").textContent = data.spec;
+        document.getElementById("cable-route").textContent = data.route;
+        document.getElementById("cable-role").textContent = data.role;
+
+        quickButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.quickCable === id));
+        });
+      }
+
+      function showDevice(deviceId) {
+        const data = deviceData[deviceId];
+        if (!data) return;
+
+        activeCable = null;
+        cableGroups.forEach((group) => group.classList.remove("active"));
+        labelPills.forEach((pill) => pill.classList.remove("active"));
+        quickButtons.forEach((button) => button.setAttribute("aria-pressed", "false"));
+        document.querySelectorAll(".device").forEach((device) => {
+          device.classList.remove("endpoint-selected");
+          device.classList.toggle("device-active", device.dataset.deviceId === deviceId);
+        });
+
+        emptyPanel.hidden = true;
+        cablePanel.hidden = true;
+        devicePanel.hidden = false;
+        clearButton.hidden = false;
+        drawerKicker.textContent = "Device Specification";
+        drawerTitle.textContent = data.name;
+        document.getElementById("device-zone-tag").textContent = data.zone;
+        document.getElementById("device-summary-copy").textContent = "Physical architecture card · select a connected cable to jump into the signal view.";
+        document.getElementById("device-name").textContent = data.name;
+        document.getElementById("device-zone").textContent = data.zone;
+        document.getElementById("device-role").textContent = data.role;
+
+        const linksHost = document.getElementById("device-links");
+        const noLink = document.getElementById("device-no-link");
+        linksHost.replaceChildren();
+        noLink.hidden = data.links.length > 0;
+
+        data.links.forEach((id) => {
+          const button = document.createElement("button");
+          button.className = "jump-button";
+          button.type = "button";
+          button.dataset.jumpCable = id;
+          button.textContent = "Inspect cable #" + id;
+          button.title = cableData[id].route;
+          linksHost.appendChild(button);
+        });
+      }
+
+      function setFilter(filter) {
+        activeFilter = filter;
+        filterButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.filter === filter));
+        });
+        cableGroups.forEach((group) => {
+          const matches = filter === "all" || group.dataset.category === filter;
+          group.classList.toggle("filtered-out", !matches);
+        });
+        labelPills.forEach((pill) => {
+          const matches = filter === "all" || pill.dataset.category === filter;
+          pill.classList.toggle("filtered-out", !matches);
+        });
+        if (activeCable && filter !== "all" && cableData[activeCable].category !== filter) {
+          clearSelection();
+        }
+      }
+
+      modeButtons.forEach((button) => {
+        button.addEventListener("click", () => setMode(button.dataset.modeTarget));
+      });
+
+      filterButtons.forEach((button) => {
+        button.addEventListener("click", () => setFilter(button.dataset.filter));
+      });
+
+      quickButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          if (activeMode !== "signal") setMode("signal");
+          selectCable(button.dataset.quickCable);
+        });
+      });
+
+      clearButton.addEventListener("click", clearSelection);
+
+      floorplan.addEventListener("click", (event) => {
+        const cableHit = event.target.closest("[data-cable-id]");
+        if (cableHit && activeMode === "signal") {
+          selectCable(cableHit.dataset.cableId);
+          return;
+        }
+        const device = event.target.closest("[data-device-id]");
+        if (device) {
+          showDevice(device.dataset.deviceId);
+        }
+      });
+
+      floorplan.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        const device = event.target.closest("[data-device-id]");
+        if (device) {
+          event.preventDefault();
+          showDevice(device.dataset.deviceId);
+        }
+      });
+
+      document.getElementById("device-links").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-jump-cable]");
+        if (!button) return;
+        setMode("signal");
+        selectCable(button.dataset.jumpCable);
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") clearSelection();
+      });
+
+      setMode("physical");
+    })();
+  </script>
+</body>
+</html>
